@@ -26,4 +26,21 @@ return [
         'max_long_edge_pixels' => 3_300,
     ],
 
+    'reading' => [
+        // PDFs with more pages than this are not read at all. Letters are
+        // rarely longer, and every page can need OCR, which takes seconds.
+        'max_pages' => 10,
+
+        // A "word" is a run of two or more letters (see TextAmount). A page
+        // with fewer words than this is also read with OCR, and a document
+        // with fewer words in total is marked unreadable. Measured with
+        // Tesseract 5.3: blank pages and noise give 0 words, a page of
+        // speckles gives 1, and even a short letter gives well over 20.
+        'min_words' => 10,
+
+        // Private folders for decrypted files while they are read. Each is
+        // deleted afterwards; leftovers older than an hour are pruned.
+        'workspace_path' => storage_path('app/private/tmp'),
+    ],
+
 ];

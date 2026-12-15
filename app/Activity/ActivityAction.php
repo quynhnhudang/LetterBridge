@@ -13,4 +13,6 @@ enum ActivityAction: string
     case MemberRemoved = 'member.removed';
     case DocumentUploaded = 'document.uploaded';
     case DocumentDownloaded = 'document.downloaded';
+    case DocumentRead = 'document.read';
+    case DocumentReadFailed = 'document.read_failed';
 }

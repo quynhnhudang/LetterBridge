@@ -11,6 +11,7 @@ use App\Models\HouseholdInvitation;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Letterbridge\Domain\Household\HouseholdRole;
 
@@ -141,6 +142,7 @@ describe('what gets logged', function (): void {
     });
 
     it('logs uploads with type and size but never the file name', function (): void {
+        Queue::fake();
         [$household, $user] = householdWith();
 
         $this->actingAs($user)->post(route('households.documents.store', $household), [

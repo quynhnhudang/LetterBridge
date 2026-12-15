@@ -10,36 +10,12 @@ use App\Reading\ReadMethod;
 use App\Reading\ToolFailed;
 use App\Reading\ToolRunner;
 use App\Reading\TooManyPages;
-use Illuminate\Process\FakeProcessResult;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Letterbridge\Domain\Language;
 
 const LETTER_PAGE = 'Sample Utility Co. FICTIONAL TEST LETTER. Account TEST-0000-0000. Amount due: $123.45. Due December 22.';
-
-/**
- * Fakes the four reading tools. Each value is the output for that tool, a
- * fake result, or a closure that gets the PendingProcess. Any other command
- * fails the test.
- *
- * @param  array<string, string|FakeProcessResult|Closure>  $outputs
- */
-function fakeTools(array $outputs): void
-{
-    $fakes = [];
-
-    foreach ($outputs as $tool => $output) {
-        $fakes["'{$tool}' *"] = is_string($output) ? Process::result($output) : $output;
-    }
-
-    Process::fake($fakes)->preventStrayProcesses();
-}
-
-function ran(string $tool): Closure
-{
-    return fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === $tool;
-}
 
 /**
  * @return list<PageText>

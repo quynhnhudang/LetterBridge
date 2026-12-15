@@ -67,6 +67,31 @@ final class Document extends Model
         return $this->hasMany(DocumentText::class)->orderBy('page');
     }
 
+    /**
+     * Changes the status only if the pipeline rules allow it and the row
+     * still has the status this model was loaded with. The check and the
+     * change are one UPDATE, so two workers can never both make the same move.
+     *
+     * @param  array<string, mixed>  $attributes  other columns to set in the same UPDATE
+     */
+    public function transitionTo(DocumentStatus $next, array $attributes = []): bool
+    {
+        if (! $this->status->canTransitionTo($next)) {
+            return false;
+        }
+
+        $changes = [...$attributes, 'status' => $next];
+        $updated = self::query()->whereKey($this->id)->where('status', $this->status)->update($changes);
+
+        if ($updated !== 1) {
+            return false;
+        }
+
+        $this->forceFill($changes)->syncOriginal();
+
+        return true;
+    }
+
     public function vaultEntry(): VaultEntry
     {
         return new VaultEntry($this->vault_path, $this->wrapped_key);

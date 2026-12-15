@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Jobs\ReadDocument;
 use App\Models\ActivityLog;
 use App\Models\Document;
 use App\Models\Household;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Letterbridge\Domain\Document\DocumentStatus;
 use Letterbridge\Domain\Household\HouseholdRole;
@@ -20,6 +22,9 @@ function uploadTo(Household $household, UploadedFile $file): TestResponse
 {
     return test()->post(route('households.documents.store', $household), ['document' => $file]);
 }
+
+// Reading itself is tested in tests/Feature/Reading; here it is only queued.
+beforeEach(fn () => Queue::fake());
 
 it('encrypts and stores a PDF uploaded by any member', function (): void {
     [$household, $member] = householdWith(HouseholdRole::Member);
@@ -42,6 +47,15 @@ it('encrypts and stores a PDF uploaded by any member', function (): void {
         ->and($document->sha256)->toBe(hash('sha256', $original))
         ->and($stored)->not->toContain('FICTIONAL TEST LETTER')
         ->and($stored)->not->toContain('%PDF');
+});
+
+it('queues the new document for reading', function (): void {
+    [$household, $user] = householdWith();
+
+    $this->actingAs($user);
+    uploadTo($household, fixtureUpload('sample-letter.pdf'));
+
+    Queue::assertPushed(ReadDocument::class, fn (ReadDocument $job): bool => $job->document->is(Document::sole()));
 });
 
 it('stores the original file name encrypted in the database', function (): void {
@@ -108,6 +122,7 @@ it('rejects an upload that is the same file as one already in the household', fu
 
     expect(Document::count())->toBe(1)
         ->and(glob($this->vaultDirectory.'/*') ?: [])->toHaveCount(1);
+    Queue::assertPushed(ReadDocument::class, 1);
 });
 
 it('removes the encrypted file when saving the document row fails', function (): void {
@@ -123,6 +138,7 @@ it('removes the encrypted file when saving the document row fails', function ():
 
     expect(Document::count())->toBe(0)
         ->and(glob($this->vaultDirectory.'/*') ?: [])->toBeEmpty();
+    Queue::assertNothingPushed();
 });
 
 it('treats a duplicate that slips past the first check as a duplicate and removes its file', function (): void {

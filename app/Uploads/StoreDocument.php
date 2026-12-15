@@ -6,6 +6,7 @@ namespace App\Uploads;
 
 use App\Activity\ActivityAction;
 use App\Activity\ActivityLogger;
+use App\Jobs\ReadDocument;
 use App\Models\Document;
 use App\Models\Household;
 use App\Models\User;
@@ -20,7 +21,8 @@ use Throwable;
 
 /**
  * Turns a validated upload into an encrypted, stored document:
- * hash the original → reject duplicates → strip image metadata → encrypt → save.
+ * hash the original → reject duplicates → strip image metadata → encrypt →
+ * save → queue reading.
  */
 final readonly class StoreDocument
 {
@@ -97,6 +99,9 @@ final readonly class StoreDocument
 
             throw $e;
         }
+
+        // Queued only now that the row is committed, so the worker can find it.
+        ReadDocument::dispatch($document);
 
         return $document;
     }

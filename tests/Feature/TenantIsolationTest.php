@@ -102,6 +102,16 @@ describe('changing another household', function (): void {
 });
 
 describe('another household\'s documents', function (): void {
+    it('cannot open their page or poll their status', function (): void {
+        $this->get(route('households.documents.show', [$this->theirs, $this->theirDocument]))->assertNotFound();
+        $this->get(route('households.documents.status', [$this->theirs, $this->theirDocument]))->assertNotFound();
+    });
+
+    it('cannot open their page or status by putting their ID under our household URL', function (): void {
+        $this->get(route('households.documents.show', [$this->ours, $this->theirDocument]))->assertNotFound();
+        $this->get(route('households.documents.status', [$this->ours, $this->theirDocument]))->assertNotFound();
+    });
+
     it('cannot download them through their household URL', function (): void {
         $this->get(route('households.documents.download', [$this->theirs, $this->theirDocument]))->assertNotFound();
     });
@@ -150,6 +160,8 @@ it('still lets us reach our own household\'s pages and documents', function (): 
     $this->get(route('households.show', $this->ours))->assertOk();
     $this->get(route('households.documents.create', $this->ours))->assertOk();
     $this->get(route('households.documents.download', [$this->ours, $this->ourDocument]))->assertOk();
+    $this->get(route('households.documents.show', [$this->ours, $this->ourDocument]))->assertOk();
+    $this->get(route('households.documents.status', [$this->ours, $this->ourDocument]))->assertOk();
     $this->get(route('households.members.edit', [$this->ours, $this->ours->memberFor($this->me)]))->assertOk();
 });
 
@@ -163,6 +175,8 @@ it('covers every route that takes a household', function (): void {
         'households.documents.create',
         'households.documents.store',
         'households.documents.download',
+        'households.documents.show',
+        'households.documents.status',
     ];
 
     $householdRoutes = collect(app('router')->getRoutes()->getRoutes())

@@ -11,6 +11,7 @@
             <thead>
                 <tr>
                     <th>{{ __('File') }}</th>
+                    <th>{{ __('Status') }}</th>
                     <th>{{ __('Uploaded') }}</th>
                 </tr>
             </thead>
@@ -21,6 +22,7 @@
                             <a href="{{ route('households.documents.download', [$household, $document]) }}">{{ $document->original_name }}</a>
                             <br><span class="muted">{{ Number::fileSize($document->size_bytes) }}</span>
                         </td>
+                        <td><a href="{{ route('households.documents.show', [$household, $document]) }}"><x-document-status :status="$document->status" /></a></td>
                         <td>
                             {{ $document->created_at->timezone($household->timezone)->toFormattedDateString() }}
                             @if ($document->uploader)

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDocumentRequest;
+use App\Models\Document;
 use App\Models\Household;
 use App\Models\User;
 use App\Uploads\DuplicateDocument;
@@ -12,6 +13,8 @@ use App\Uploads\StoreDocument;
 use App\Uploads\UnreadableImage;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\View\View;
 
@@ -35,13 +38,40 @@ final class DocumentController extends Controller
         }
 
         try {
-            $storeDocument->handle($household, $user, $file);
+            $document = $storeDocument->handle($household, $user, $file);
         } catch (DuplicateDocument|UnreadableImage $e) {
             return back()->withErrors(['document' => __($e->getMessage())]);
         }
 
         return redirect()
-            ->route('households.show', $household)
+            ->route('households.documents.show', [$household, $document])
             ->with('status', __('Uploaded and encrypted.'));
+    }
+
+    public function show(Household $household, Document $document): View
+    {
+        return view('documents.show', ['household' => $household, 'document' => $document]);
+    }
+
+    /**
+     * The status part of the document page, for htmx to swap in.
+     *
+     * - 204 when nothing changed since the page last showed it ("shown"), so
+     *   htmx swaps nothing and screen readers do not repeat the same news.
+     * - 286 once processing has ended: htmx swaps in the result and stops polling.
+     */
+    public function status(Request $request, Household $household, Document $document): Response
+    {
+        $processing = $document->status->isBeingProcessed();
+
+        if ($processing && $request->query('shown') === $document->status->value) {
+            return response()->noContent();
+        }
+
+        return response()->view(
+            'documents.status',
+            ['household' => $household, 'document' => $document],
+            $processing ? Response::HTTP_OK : 286,
+        );
     }
 }

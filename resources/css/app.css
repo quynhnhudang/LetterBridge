@@ -95,3 +95,12 @@ th, td { text-align: left; padding: 0.5rem 0.25rem; border-bottom: 1px solid var
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Status is always written out in words; colour only adds emphasis. */
+.status { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--surface); }
+.status-needs_review, .status-confirmed { background: var(--ok-bg); }
+.status-failed { color: var(--danger); border: 1px solid var(--danger); background: none; }

@@ -91,13 +91,19 @@ it('takes a family from sign-up to a downloaded, encrypted letter', function ():
     expect($household->memberFor($parent)?->role)->toBe(HouseholdRole::Member)
         ->and($household->memberFor($parent)?->language)->toBe(Language::Vietnamese);
 
-    // 5. The parent uploads a PDF from their phone...
+    // 5. The parent uploads a PDF from their phone. Tests run queued jobs
+    // straight away, so it has been read (with the real pdftotext) by the
+    // time the document page opens...
     $original = (string) file_get_contents(fixture('sample-letter.pdf'));
-    $this->post(route('households.documents.store', $household), [
+    $response = $this->post(route('households.documents.store', $household), [
         'document' => UploadedFile::fake()->createWithContent('letter.pdf', $original),
-    ])->assertRedirect(route('households.show', $household));
+    ]);
 
     $document = Document::sole();
+    $response->assertRedirect(route('households.documents.show', [$household, $document]));
+    $this->get(route('households.documents.show', [$household, $document]))
+        ->assertOk()
+        ->assertSee('Ready for review. We read 1 page.');
 
     // ...and the Helper downloads exactly the same bytes.
     $this->actingAs($helper->refresh())

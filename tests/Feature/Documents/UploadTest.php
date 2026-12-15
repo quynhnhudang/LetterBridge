@@ -31,11 +31,11 @@ it('encrypts and stores a PDF uploaded by any member', function (): void {
     $original = (string) file_get_contents(fixture('sample-letter.pdf'));
 
     $this->actingAs($member);
-    uploadTo($household, fixtureUpload('sample-letter.pdf', 'Water bill — December.pdf'))
-        ->assertRedirect(route('households.show', $household))
+    $response = uploadTo($household, fixtureUpload('sample-letter.pdf', 'Water bill — December.pdf'))
         ->assertSessionHasNoErrors();
 
     $document = Document::sole();
+    $response->assertRedirect(route('households.documents.show', [$household, $document]));
     $stored = (string) file_get_contents($this->vaultDirectory.'/'.$document->vault_path);
 
     expect($document->household_id)->toBe($household->id)

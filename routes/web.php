@@ -56,6 +56,16 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
                     ->middleware('throttle:uploads');
             });
 
+            Route::get('/documents/{document}', [DocumentController::class, 'show'])
+                ->name('documents.show')
+                ->whereUuid('document')
+                ->can('view', 'document');
+
+            // Polled by the document page while the letter is being read.
+            Route::get('/documents/{document}/status', [DocumentController::class, 'status'])
+                ->name('documents.status')
+                ->can('view', 'document');
+
             Route::get('/documents/{document}/download', DocumentDownloadController::class)
                 ->name('documents.download')
                 ->can('download', 'document');

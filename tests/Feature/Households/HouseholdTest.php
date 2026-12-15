@@ -60,6 +60,29 @@ it('does not let someone who already has a household create another', function (
     expect(Household::count())->toBe(1);
 });
 
+it('answers a create request that loses a race like the normal check, not with a server error', function (): void {
+    $user = User::factory()->create();
+    $other = Household::factory()->create();
+
+    // Simulates a second request finishing first: after the route's check, but
+    // before this request adds its member row, the user joins another household.
+    Household::created(function () use ($user, $other): void {
+        $other->members()->create([
+            'user_id' => $user->id,
+            'role' => HouseholdRole::Member,
+            'language' => Language::English,
+            'timezone' => 'UTC',
+        ]);
+    });
+
+    $this->actingAs($user)
+        ->post('/households', ['name' => 'Second Household', 'timezone' => 'UTC'])
+        ->assertForbidden()
+        ->assertSee(__('You already belong to a household.'));
+
+    expect(Household::count())->toBe(1);
+});
+
 it('shows Helpers the invite form and edit links', function (): void {
     [$household, $helper] = householdWith(HouseholdRole::Helper);
     $member = addToHousehold($household);

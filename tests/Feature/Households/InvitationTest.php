@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Activity\ActivityAction;
 use App\Mail\HouseholdInvitationMail;
+use App\Models\ActivityLog;
+use App\Models\Household;
 use App\Models\HouseholdInvitation;
+use App\Models\HouseholdMember;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Letterbridge\Domain\Household\HouseholdRole;
@@ -243,5 +247,30 @@ describe('accepting', function (): void {
         $this->actingAs($user)->post($invitation->signedUrl())->assertForbidden();
 
         expect($invitation->fresh()?->accepted_at)->toBeNull();
+    });
+
+    it('answers like the normal check, not with a server error, if the user joins another household at the same moment', function (): void {
+        $user = User::factory()->create(['email' => 'invitee@example.test']);
+        $invitation = HouseholdInvitation::factory()->create(['email' => 'invitee@example.test']);
+        $other = Household::factory()->create();
+
+        // Simulates a second request finishing first: after the "already a member?"
+        // check, but before this request's insert, the user joins another household.
+        HouseholdMember::creating(function (HouseholdMember $member) use ($user, $other): void {
+            if ($member->household_id !== $other->id) {
+                $other->members()->create([
+                    'user_id' => $user->id,
+                    'role' => HouseholdRole::Member,
+                    'language' => Language::English,
+                    'timezone' => 'UTC',
+                ]);
+            }
+        });
+
+        $this->actingAs($user)->post($invitation->signedUrl())->assertForbidden();
+
+        expect($invitation->fresh()?->accepted_at)->toBeNull()
+            ->and($invitation->household->hasMember($user))->toBeFalse()
+            ->and(ActivityLog::where('action', ActivityAction::MemberJoined)->exists())->toBeFalse();
     });
 });

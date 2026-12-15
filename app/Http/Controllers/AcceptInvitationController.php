@@ -10,6 +10,7 @@ use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMember;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -44,6 +45,18 @@ final class AcceptInvitationController extends Controller
     }
 
     public function store(HouseholdInvitation $invitation, ActivityLogger $activity, #[CurrentUser] User $user): RedirectResponse
+    {
+        try {
+            return $this->accept($invitation, $activity, $user);
+        } catch (UniqueConstraintViolationException) {
+            // A second request gave this user a household after the check in
+            // accept() ran, and the unique household_members.user_id index
+            // refused this one. Answer as that check does instead of a server error.
+            abort(403);
+        }
+    }
+
+    private function accept(HouseholdInvitation $invitation, ActivityLogger $activity, User $user): RedirectResponse
     {
         return DB::transaction(function () use ($invitation, $activity, $user): RedirectResponse {
             // Lock the row so two clicks at once cannot both use the invitation.

@@ -29,7 +29,6 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 | --- | --- | --- |
 | Minor | `<html lang>` follows the user's locale, but every page is in English until translations exist, so screen readers read English with a Vietnamese or Spanish voice | Fixed by the translations (Phase 3), or set `lang` to the language the page is actually in |
 | Minor | `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` bypass the append-only builder, as raw `DB::table()` queries do. A trigger would not stop `TRUNCATE` | See Later: trigger plus database privileges |
-| Minor | When a query fails, Laravel's `QueryException` message includes the query's values, and unhandled exceptions are logged, so an email address could reach `storage/logs` | Decide how to report database errors without their bindings |
 | Minor | `TenantIsolationTest`'s guard compares a hand-kept list of route names, so it cannot prove each listed route really has an isolation test | Accept, or check each route against a data set of requests |
 | Optional | Hint text under a field (for example "At least 12 characters") is not linked to its field, so screen readers may not read it | Add the hint's id to the field's `aria-describedby` |
 | Optional | Removing a member happens on one click, with no confirmation step | Add a confirmation page or a confirm checkbox |
@@ -59,6 +58,7 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 | Uploads use the `FileType` enum, not `DocumentType` | `DocumentType` is reserved for the kind of letter (bill, insurance…) | `app/Uploads/FileType.php` |
 | CI installs PHP with `shivammathur/setup-php`, pinned to the commit of release 2.40.0 | Prebuilt PHP and extensions install in seconds. Pinning to a commit SHA means a moved or replaced `v2` tag cannot change what runs in CI. Update the SHA deliberately when upgrading. | `.github/workflows/ci.yml` |
 | Scale stored images to 3,300 pixels on the long edge, before rotating | Cleaning a 48 MP photo peaked at 425 MB; now 273 MB. About 300 DPI on a letter page is enough for OCR. | [ADR 0004](adr/0004-scale-down-stored-images.md) |
+| Failed queries are logged by class, SQLSTATE, MySQL error number and table or constraint name only | The SQL, its values and MySQL's message can all contain personal data | `app/Logging/QueryFailureContext.php`, `bootstrap/app.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

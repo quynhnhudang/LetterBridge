@@ -61,7 +61,8 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - `activity_log` is append-only. Model events refuse update and delete, and a custom query builder refuses bulk changes.
 - Entries are written in the same transaction as the change they record.
 - Metadata holds only IDs, roles, MIME types and sizes, plus a member's language and time zone when their settings change. Tests check that email addresses and file names never reach it.
-- No document content, file names or extracted values are written to application logs by our code. One exception is known: see "Database errors" under Known limitations.
+- No document content, file names or extracted values are written to application logs.
+- A failed database query is logged with the exception class, the SQLSTATE code, MySQL's error number and the table or constraint name only, never the SQL statement, its values or MySQL's own message (which repeats values, such as a duplicated email address). `QueryFailureContext` builds that entry, and a reporting rule in `bootstrap/app.php` replaces Laravel's default report. The MySQL connection also masks values in exception messages (`mask_bindings_in_exception_messages`), so they do not appear on error pages either.
 
 ## Known limitations
 
@@ -70,7 +71,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 | No master-key rotation | A leaked vault key means re-encrypting everything by hand | Re-wrap file keys under a new key (the `v1:` prefix allows versioning). See Later in PROGRESS.md. |
 | Damage in the middle of a file is found during streaming | Chunks before the damage have already been sent, then the download stops with an error. Wrong or swapped keys and damaged headers are caught before streaming starts. | Accept: earlier chunks are still authentic. |
 | Raw `DB::table('activity_log')` queries, `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` can change the log | Developer error could rewrite or empty the history | MySQL trigger refusing UPDATE and DELETE, plus removing the `DROP` privilege, because triggers do not fire for `TRUNCATE` (Later) |
-| Database errors | Laravel's `QueryException` message includes the query's values, and unhandled exceptions are logged, so a failed insert could write an email address to `storage/logs` | Remediation plan in PROGRESS.md |
+| MySQL's own error message still contains values | It is no longer logged, but code that catches a `QueryException` and logs `getMessage()` itself would write it | Log `QueryFailureContext::from($e)` instead, never the message |
 | Cleaned images exist briefly as plaintext in the system temp folder | A process on the same machine could read them during upload | Deleted in a `finally` block straight after encryption. PHP's own upload temp file is removed at the end of the request. If the process is killed (for example for running out of memory), `finally` does not run and the file stays until the temp folder is cleaned. |
 | Image decoding memory is outside `memory_limit` in Sail | GD here uses the system libgd, so its memory is neither limited nor reported by PHP. Measured peak for one upload: up to 277 MB at the 50 MP cap. Many uploads at once could exhaust the container's memory. | Scale down before rotating (ADR 0004), the 50 MP cap, and 30 uploads per user per hour. Size hosting for about 300 MB per upload request. |
 | Stored images are scaled down to 3,300 pixels | The original resolution is not kept | Accepted: about 300 DPI on a letter page is enough for OCR (ADR 0004). |

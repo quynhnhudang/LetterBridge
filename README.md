@@ -5,12 +5,14 @@ school forms, appointment letters) into tracked deadlines, explained in each
 family member's own language. The software proposes and a person confirms:
 nothing becomes a deadline until a bilingual Helper in the household checks it.
 
-**Status:** Phases 1 and 2 are complete. Letterbridge stores letters
-encrypted, reads them in the background (PDF text, or OCR for photos and
-scans), and proposes the letter's type, sender, amount, due date, account
+**Status:** Phases 1 and 2 are complete, and Phase 3A. Letterbridge stores
+letters encrypted, reads them in the background (PDF text, or OCR for photos
+and scans), and proposes the letter's type, sender, amount, due date, account
 reference and action with rules that point at where each value was found.
 A Helper checks and corrects the proposals, and confirming turns the letter
-into a deadline the household can mark done. Reminders, translations and the
+into a deadline the household can mark done; a wrong confirmation can be
+reopened. The interface is in English, Vietnamese and Spanish (machine
+translations, marked for review). Reminders, summaries for Members and the
 API come next. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why I built it
@@ -117,6 +119,7 @@ CI runs all three on every pull request (`.github/workflows/ci.yml`).
 | `app/Jobs` | Queued jobs: `ReadDocument`, then `ExtractFields`. |
 | `app/Review` | The Helper's review: decrypting proposals and page text, highlighting sources, and confirming a deadline. |
 | `app/Obligations` | Marking a deadline done or dismissed. |
+| `lang/` | Translations and their review status. See [lang/README.md](lang/README.md). |
 | `app/Activity` | Append-only activity log. |
 | `app/Policies` | Who may see and change what. Outsiders always get a 404. |
 | `docs/` | Progress, threat model and architecture decision records. |

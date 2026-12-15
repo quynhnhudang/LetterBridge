@@ -103,7 +103,9 @@ it('takes a family from sign-up to a downloaded, encrypted letter', function ():
     $response->assertRedirect(route('households.documents.show', [$household, $document]));
     $this->get(route('households.documents.show', [$household, $document]))
         ->assertOk()
-        ->assertSee('Ready for review. We read 1 page.');
+        // The parent chose Vietnamese, so the page is in Vietnamese.
+        ->assertSee('<html lang="vi">', false)
+        ->assertSee(trans_choice('Ready for review. We read 1 page.|Ready for review. We read :count pages.', 1, [], 'vi'));
 
     // ...and the Helper downloads exactly the same bytes.
     $this->actingAs($helper->refresh())

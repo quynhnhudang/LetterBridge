@@ -38,19 +38,20 @@
 - Deadlines page: open, done and dismissed tabs, soonest first. Any member may mark a deadline done; only Helpers may dismiss one (decision D7). Both are logged.
 - Tests: value objects, the extractor, the sample letters (perfect text and real tools), extraction, the review page (including escaping), confirming, the deadlines page, and isolation for every new route.
 
-### Phase 3A: Fixing reviews, invitations and languages (in progress)
+### Phase 3A: Fixing reviews, invitations and languages
 
 - Reopen for review: a Helper can send a confirmed letter back to "needs review". Its open deadline is dismissed (a done one stays done), the review page shows what was confirmed last time with the original finding underneath, and every round of review is kept ([ADR 0007](adr/0007-review-rounds.md)). Logged as `document.reopened`.
 - The invitation email is queued (R5): a mail server that is down means up to three tries (after 1 and 5 minutes), not an error page. If all three fail, the household page says "Email couldn't be sent" next to the invitation (D26), and the Helper can invite the same address again.
 - Groundwork for translations: Laravel's language files are published to `lang/en`; `TranslationsTest` collects every interface string (our code and views, the Laravel emails we send, exception messages shown to people, role names) and fails when a translation misses one, changes a placeholder, lacks a field name for error messages, or has a string without a review status. Pages in a language with unchecked machine translations say so, in that language (D19). Dates follow the page's language. See [lang/README.md](../lang/README.md).
+- Vietnamese and Spanish translations of every page, form error and email, including Laravel's own messages and the names of form fields in error messages (R6). Every string is a machine translation marked "machine" for review. Vietnamese invitation emails are now in Vietnamese, so their `lang="vi"` is right (this closes the mail-layout item from the Phase 1 review).
 
 ## Next
 
-Phase 3A continues: Vietnamese and Spanish translations. Then Phase 3B: reminders, the activity page for Helpers, plain-language summaries for Members, and the API.
+Phase 3B: reminders, the activity page for Helpers, plain-language summaries for Members, and the API.
 
 ## Known issues
 
-- Vietnamese and Spanish interface translations do not exist yet. All interface text goes through `__()`, so pages show in English until `lang/vi.json` and `lang/es.json` are added (with review notes in `lang/README.md`).
+- The Vietnamese and Spanish translations are machine translations that no person has checked yet: every string is marked "machine" in `lang/review/`, and pages in those languages say so. The Spanish uses the formal *usted*. The Vietnamese is to be reviewed by the project owner; the Spanish needs a reviewer (D20).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
 - Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
@@ -59,7 +60,6 @@ Phase 3A continues: Vietnamese and Spanish translations. Then Phase 3B: reminder
 
 | Severity | Issue | Suggested fix |
 | --- | --- | --- |
-| Minor | Emails use Laravel's built-in mail layout, whose `<html lang>` is the mail's locale. Invitations are sent in the invitee's language, so a Vietnamese invitee's English email says `lang="vi"` | Publish the mail layout and apply the same rule as pages, or fix with the translations (R6) |
 | Minor | `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` bypass the append-only builder, as raw `DB::table()` queries do. A trigger would not stop `TRUNCATE` | See Later: trigger plus database privileges |
 | Minor | `TenantIsolationTest`'s guard compares a hand-kept list of route names, so it cannot prove each listed route really has an isolation test | Accept, or check each route against a data set of requests |
 | Optional | Hint text under a field (for example "At least 12 characters") is not linked to its field, so screen readers may not read it | Add the hint's id to the field's `aria-describedby` |
@@ -122,6 +122,9 @@ Phase 3A continues: Vietnamese and Spanish translations. Then Phase 3B: reminder
 | Every translated string has a review status (`lang/review/{locale}.json`), "machine" until a person checks it; the note on pages is itself translated (D19) | Machine translations of letters about money and health must not pass as checked, and readers must be told in a language they read | `lang/README.md`, `TranslationReview` |
 | Dates are shown with Carbon's `isoFormat('LL')` | The format follows the page's language: "January 15, 2027", "15 tháng 1 năm 2027", "15 de enero de 2027". Amounts keep "$1,234.56" in every language (D21) | Views |
 | The published `lang/en/*.php` files carry `declare(strict_types=1)` | Pint's rule applies to every PHP file; it changes nothing for files that only return an array | `pint.json` |
+| Laravel's sample `custom` validation message removed from `lang/en/validation.php` | It is an example (`attribute-name.rule-name`), and every translation would otherwise have to carry it | `lang/en/validation.php` |
+| Vietnamese error messages start with `:Attribute` where the field name begins the sentence | Laravel capitalises the field name there, so the sentence starts with a capital letter | `lang/vi/validation.php` |
+| The Spanish translation uses the formal *usted* | Many readers are older relatives, and official letters use *usted*; the reviewer may decide otherwise | `lang/es.json` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later
@@ -137,8 +140,3 @@ Phase 3A continues: Vietnamese and Spanish translations. Then Phase 3B: reminder
 - Removing PDF metadata (author, creator) on upload.
 - Deleting documents by destroying their wrapped key ("crypto-shredding").
 - Several households per user, with a household switcher.
-- Vietnamese and Spanish interface translations.
-
-### Phase 3
-
-- **R6:** there are no `lang/` files, so "Vietnamese" and "Spanish" pages and emails are in English. Add `lang/vi.json` and `lang/es.json`, reviewed by a native speaker.

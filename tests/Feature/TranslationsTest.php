@@ -122,12 +122,15 @@ function jsonTranslations(string $langPath, string $locale): array
 }
 
 /**
+ * The placeholders in a string, lower-cased.
+ *
  * @return list<string>
  */
 function placeholders(string $text): array
 {
+    // Laravel also fills :Attribute and :ATTRIBUTE, capitalised, so case does not matter.
     preg_match_all('/:[a-zA-Z_]+/', $text, $matches);
-    $found = array_unique($matches[0]);
+    $found = array_unique(array_map(strtolower(...), $matches[0]));
     sort($found);
 
     return $found;

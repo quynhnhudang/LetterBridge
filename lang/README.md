@@ -14,6 +14,12 @@ Every translated string starts as `"machine"`: a machine translation that no per
 
 To review, read each string in context (on the page where it appears), fix the translation in `vi.json` or `vi/*.php` if needed, and change its status in `review/vi.json` to `"reviewed"`. The keys in the review file are the JSON keys, and `file.key` for the PHP files (for example `validation.required` or `validation.attributes.email`).
 
+## Notes for reviewers
+
+- The Spanish uses the formal *usted*, because many readers are older relatives. Change it consistently if you prefer *tú*.
+- Amounts stay in the US format ("$1,234.56") in every language; dates follow the language.
+- "Helper" and "Member" are role names: "Người hỗ trợ" / "Thành viên" and "Ayudante" / "Miembro".
+
 ## Rules the tests check
 
 `tests/Feature/TranslationsTest.php` fails, listing what is wrong, when:

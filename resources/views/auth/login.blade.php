@@ -3,11 +3,11 @@
         @csrf
 
         <label for="email">{{ __('Email') }}</label>
-        <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
+        <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
         <x-field-error name="email" />
 
         <label for="password">{{ __('Password') }}</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <input id="password" name="password" type="password" autocomplete="current-password" required @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
         <x-field-error name="password" />
 
         <label class="inline">

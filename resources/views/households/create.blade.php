@@ -5,7 +5,7 @@
         @csrf
 
         <label for="name">{{ __('Household name') }}</label>
-        <input id="name" name="name" type="text" value="{{ old('name') }}" maxlength="100" required autofocus>
+        <input id="name" name="name" type="text" value="{{ old('name') }}" maxlength="100" required autofocus @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
         <x-field-error name="name" />
 
         <label for="timezone">{{ __('Time zone') }}</label>

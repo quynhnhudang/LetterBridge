@@ -3,15 +3,15 @@
         @csrf
 
         <label for="name">{{ __('Name') }}</label>
-        <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required autofocus>
+        <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required autofocus @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
         <x-field-error name="name" />
 
         <label for="email">{{ __('Email') }}</label>
-        <input id="email" name="email" type="email" value="{{ old('email', request('email')) }}" autocomplete="email" required>
+        <input id="email" name="email" type="email" value="{{ old('email', request('email')) }}" autocomplete="email" required @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
         <x-field-error name="email" />
 
         <label for="locale">{{ __('Language for Letterbridge') }}</label>
-        <select id="locale" name="locale" required>
+        <select id="locale" name="locale" required @error('locale') aria-invalid="true" aria-describedby="locale-error" @enderror>
             @foreach ($languages as $language)
                 <option value="{{ $language->value }}" @selected(old('locale', 'en') === $language->value)>
                     {{ $language->nativeName() }}
@@ -21,7 +21,7 @@
         <x-field-error name="locale" />
 
         <label for="password">{{ __('Password') }}</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" required>
+        <input id="password" name="password" type="password" autocomplete="new-password" required @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
         <p class="hint">{{ __('At least 12 characters. A few words in a row works well.') }}</p>
         <x-field-error name="password" />
 

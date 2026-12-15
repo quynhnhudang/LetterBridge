@@ -8,7 +8,7 @@
 
         <label for="document">{{ __('Letter') }}</label>
         {{-- Listing exact types (not image/*) asks iPhones to send HEIC photos as JPEG. --}}
-        <input id="document" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required>
+        <input id="document" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required @error('document') aria-invalid="true" aria-describedby="document-error" @enderror>
         <p class="hint">{{ __('PDF, JPEG or PNG, up to 10 MB.') }}</p>
         <x-field-error name="document" />
 

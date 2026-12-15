@@ -25,6 +25,6 @@
         @csrf
         @method('DELETE')
         <x-field-error name="member" />
-        <button type="submit" class="danger">{{ __('Remove :name', ['name' => $member->user->name]) }}</button>
+        <button type="submit" class="danger" @error('member') aria-describedby="member-error" @enderror>{{ __('Remove :name', ['name' => $member->user->name]) }}</button>
     </form>
 </x-layout>

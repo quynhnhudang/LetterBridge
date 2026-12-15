@@ -77,7 +77,7 @@
             @csrf
 
             <label for="email">{{ __('Their email') }}</label>
-            <input id="email" name="email" type="email" value="{{ old('email') }}" required>
+            <input id="email" name="email" type="email" value="{{ old('email') }}" required @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
             <x-field-error name="email" />
 
             <label for="role">{{ __('Role') }}</label>

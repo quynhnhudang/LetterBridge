@@ -57,13 +57,12 @@ so code changes apply without restarting it. Watch it with
 `./vendor/bin/sail logs -f queue`.
 
 Updating an existing checkout? Run `./vendor/bin/sail up -d` (to create the
-queue container), `./vendor/bin/sail artisan migrate`, `./vendor/bin/sail npm install`
+queue and scheduler containers), `./vendor/bin/sail artisan migrate`, `./vendor/bin/sail npm install`
 and `./vendor/bin/sail npm run build`.
 
-Leftover temporary folders from a stopped worker are removed by a scheduled
-command. Locally, run `./vendor/bin/sail artisan schedule:work` in a spare
-terminal if you want the schedule to run; in production, run
-`php artisan schedule:run` every minute from cron.
+A `scheduler` container runs scheduled commands (`php artisan schedule:work`),
+such as removing temporary folders left behind by a stopped worker. In
+production, run `php artisan schedule:run` every minute from cron instead.
 
 If step 3 says a port is already in use (often port 80, taken by a local web
 server, or 3306, taken by a local MySQL), choose another one in `.env`, for

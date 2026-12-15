@@ -10,5 +10,6 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Needs `php artisan schedule:run` every minute (cron) or `php artisan schedule:work`.
+// Runs in Sail's scheduler container (`schedule:work`); in production, call
+// `php artisan schedule:run` every minute from cron.
 Schedule::command('reading:prune-workspaces')->hourly();

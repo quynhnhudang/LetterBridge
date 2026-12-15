@@ -70,6 +70,12 @@ jobs:
           extensions: ${{ env.PHP_EXTENSIONS }}
           coverage: none
       - run: composer install --no-interaction --no-progress --prefer-dist
+      # The same reading tools as the Sail image (docker/8.5/Dockerfile).
+      # DejaVu fonts draw the synthetic photo letters in tests/Feature/Reading.
+      - name: Install Poppler, Tesseract and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-vie tesseract-ocr-spa fonts-dejavu-core
       - name: Prepare environment
         run: |
           cp .env.example .env

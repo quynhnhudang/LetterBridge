@@ -34,6 +34,7 @@ function formFields(): array
         'households/show' => ['email', 'role', 'language', 'timezone'],
         'members/edit' => ['role', 'language', 'timezone', 'member'],
         'documents/create' => ['document'],
+        'documents/review' => ['document_type', 'counterparty', 'amount', 'due_date', 'account_reference', 'action_required'],
     ];
 }
 
@@ -57,7 +58,7 @@ function controlTag(TestResponse $page, string $name): string
 {
     $pattern = $name === 'member'
         ? '/<button\b[^>]*class="danger"[^>]*>/'
-        : '/<(?:input|select)\b[^>]*\bname="'.preg_quote($name, '/').'"[^>]*>/';
+        : '/<(?:input|select|textarea)\b[^>]*\bname="'.preg_quote($name, '/').'"[^>]*>/';
 
     preg_match($pattern, (string) $page->getContent(), $match);
 
@@ -136,6 +137,23 @@ it('links errors to their fields on the upload form', function (): void {
     $page = formAfterFailedSubmit(route('households.documents.create', $household), 'POST', route('households.documents.store', $household));
 
     expectErrorsLinked($page, formFields()['documents/create']);
+});
+
+it('links errors to their fields on the review form', function (): void {
+    [$household, $helper] = householdWith(HouseholdRole::Helper);
+    $document = documentAwaitingReview($household);
+    $this->actingAs($helper);
+
+    $page = formAfterFailedSubmit(route('households.documents.review', [$household, $document]), 'POST', route('households.documents.confirm', [$household, $document]), [
+        'document_type' => 'spaceship',
+        'counterparty' => str_repeat('a', 256),
+        'amount' => 'lots',
+        'due_date' => 'soon',
+        'account_reference' => str_repeat('1', 65),
+        'action_required' => str_repeat('a', 501),
+    ]);
+
+    expectErrorsLinked($page, formFields()['documents/review']);
 });
 
 it('does not mark fields as invalid when there are no errors', function (): void {

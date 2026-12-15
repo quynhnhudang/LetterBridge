@@ -104,3 +104,15 @@ th, td { text-align: left; padding: 0.5rem 0.25rem; border-bottom: 1px solid var
 .status { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--surface); }
 .status-needs_review, .status-confirmed { background: var(--ok-bg); }
 .status-failed { color: var(--danger); border: 1px solid var(--danger); background: none; }
+
+/* Review: fields beside the letter's text on wide screens, stacked on phones. */
+.review { display: grid; gap: 1.5rem; }
+@media (min-width: 60rem) {
+    .page:has(.review) { max-width: 70rem; }
+    .review { grid-template-columns: 26rem 1fr; align-items: start; }
+}
+.review-field { display: flex; flex-direction: column; gap: 0.35rem; }
+textarea { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; width: 100%; }
+.letter-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.95rem; background: var(--surface); padding: 1rem; border-radius: 6px; }
+.letter-text mark { background: #fff1a8; outline: 2px solid #b38f00; border-radius: 2px; }
+.letter-text mark:target { background: #ffd84d; }

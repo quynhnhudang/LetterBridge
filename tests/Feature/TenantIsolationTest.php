@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Document;
 use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMember;
+use App\Models\Obligation;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route;
@@ -139,6 +140,19 @@ describe('another household\'s documents', function (): void {
         expect($this->theirDocument->refresh()->status)->toBe(DocumentStatus::Failed);
     });
 
+    it('cannot review or confirm them, through their URL or ours', function (): void {
+        $this->theirDocument->forceFill(['status' => DocumentStatus::NeedsReview])->save();
+        $answers = ['document_type' => 'bill', 'counterparty' => 'Sample Power Co.'];
+
+        $this->get(route('households.documents.review', [$this->theirs, $this->theirDocument]))->assertNotFound();
+        $this->get(route('households.documents.review', [$this->ours, $this->theirDocument]))->assertNotFound();
+        $this->post(route('households.documents.confirm', [$this->theirs, $this->theirDocument]), $answers)->assertNotFound();
+        $this->post(route('households.documents.confirm', [$this->ours, $this->theirDocument]), $answers)->assertNotFound();
+
+        expect($this->theirDocument->refresh()->status)->toBe(DocumentStatus::NeedsReview)
+            ->and(Obligation::count())->toBe(0);
+    });
+
     it('writes nothing to the activity log when access is refused', function (): void {
         $before = ActivityLog::count();
         $this->theirDocument->forceFill(['status' => DocumentStatus::Failed, 'failure_reason' => ReadFailure::ProcessingError])->save();
@@ -191,6 +205,8 @@ it('covers every route that takes a household', function (): void {
         'households.documents.show',
         'households.documents.status',
         'households.documents.retry',
+        'households.documents.review',
+        'households.documents.confirm',
     ];
 
     $householdRoutes = collect(app('router')->getRoutes()->getRoutes())

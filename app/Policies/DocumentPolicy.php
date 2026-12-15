@@ -32,6 +32,22 @@ final class DocumentPolicy
         return $document->household->hasHelper($user) ? Response::allow() : Response::deny();
     }
 
+    /**
+     * Checking proposals and confirming a deadline is for Helpers (members
+     * get 403, outsiders 404). The page itself sends anyone back to the
+     * document when it is not waiting for review.
+     */
+    public function review(User $user, Document $document): Response
+    {
+        $role = $document->household->memberFor($user)?->role;
+
+        if ($role === null) {
+            return Response::denyAsNotFound();
+        }
+
+        return $role->canReviewLetters() ? Response::allow() : Response::deny();
+    }
+
     public function download(User $user, Document $document): Response
     {
         return $document->household->hasMember($user) ? Response::allow() : Response::denyAsNotFound();

@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\DocumentRetryController;
+use App\Http\Controllers\DocumentReviewController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembershipController;
@@ -72,6 +73,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
                 ->name('documents.retry')
                 ->middleware('throttle:uploads')
                 ->can('retry', 'document');
+
+            Route::can('review', 'document')->group(function (): void {
+                Route::get('/documents/{document}/review', [DocumentReviewController::class, 'edit'])->name('documents.review');
+                Route::post('/documents/{document}/review', [DocumentReviewController::class, 'update'])->name('documents.confirm');
+            });
 
             Route::get('/documents/{document}/download', DocumentDownloadController::class)
                 ->name('documents.download')

@@ -27,6 +27,15 @@
                 @break
             @case(Letterbridge\Domain\Document\DocumentStatus::Confirmed)
                 {{ __('Checked and confirmed.') }}
+                @if ($document->obligation)
+                    {{ $document->obligation->counterparty?->name }}
+                    @if ($document->obligation->amount_cents !== null)
+                        · {{ Letterbridge\Domain\Extraction\Money::fromCents($document->obligation->amount_cents)->format() }}
+                    @endif
+                    @if ($document->obligation->due_at)
+                        · {{ __('due :date', ['date' => $document->obligation->due_at->timezone($household->timezone)->toFormattedDateString()]) }}
+                    @endif
+                @endif
                 @break
             @case(Letterbridge\Domain\Document\DocumentStatus::Failed)
                 @switch($document->failure_reason)
@@ -42,6 +51,14 @@
                 @break
         @endswitch
     </p>
+
+    @if ($document->status === Letterbridge\Domain\Document\DocumentStatus::NeedsReview)
+        @can('review', $document)
+            <p><a href="{{ route('households.documents.review', [$household, $document]) }}">{{ __('Check what was found') }}</a></p>
+        @else
+            <p>{{ __('A Helper in your household will check what was found.') }}</p>
+        @endcan
+    @endif
 
     @if ($document->status->canRetry($document->failure_reason))
         @can('retry', $document)

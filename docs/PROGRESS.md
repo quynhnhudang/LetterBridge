@@ -28,19 +28,28 @@
 - A `queue` service in `compose.yaml` runs the worker with `sail up`, and a `scheduler` service runs `schedule:work`, so the hourly clean-up of leftover reading folders happens locally too. CI installs Poppler, Tesseract (eng, vie, spa) and DejaVu fonts.
 - Tests: transitions, text encryption, readers with faked tools, the job (including running twice, retries, failures and logs), the status page and fragment, isolation for the new routes, and real-tool tests on the sample bill, a drawn photo, a scanned PDF and a page of speckles.
 
+### Phase 2B: Extraction and review
+
+- Domain: `Money` (cents, parsing "$1,234.56"), `DueDate` (a calendar day in the household's time zone, with its deadline at 23:59:59 local time), `SourceSpan`, `ProposedField` with a `Confidence`, `ExtractionResult`, `ObligationStatus` (open, done, dismissed) and the review permissions on `HouseholdRole`.
+- `RuleBasedExtractor`: labelled patterns in English, Spanish and Vietnamese for the letter type, sender, amount, due date, account reference and action required. Each proposal points at where it was found and says how sure it is ([ADR 0006](adr/0006-rule-based-extraction-with-source-spans.md)).
+- Ten synthetic sample letters (seven PDFs, three photos; five letter types; three languages) with their correct answers in `tests/Fixtures/letters` (decision D5: no new package).
+- Tables `extractions`, `extracted_fields` (values and corrections encrypted with the file key), `counterparties` and `obligations`. `ExtractFields` now proposes fields after reading and logs only how many were found and flagged.
+- Review page for Helpers: each field prefilled with its proposal, guesses flagged, a link to the highlighted place in the letter's text, and plain-language errors linked to their fields. Confirming records each field as accepted or corrected, saves the sender, creates the deadline and marks the letter confirmed, in one transaction. A second confirm changes nothing.
+- Deadlines page: open, done and dismissed tabs, soonest first. Any member may mark a deadline done; only Helpers may dismiss one (decision D7). Both are logged.
+- Tests: value objects, the extractor, the sample letters (perfect text and real tools), extraction, the review page (including escaping), confirming, the deadlines page, and isolation for every new route.
+
 ## Next
 
-Phase 2B: extracting fields and the Helper's review.
-- Domain value objects (`Money`, `DueDate`, `SourceSpan`…) and a rule-based extractor.
-- Synthetic sample letters with their correct answers (no new package, decision D5).
-- `extractions`, `extracted_fields` (values encrypted as in ADR 0005), `counterparties` and `obligations`.
-- A review page for Helpers, then the obligations list (any member marks done, only Helpers dismiss: decision D7).
+Phase 3: reminders, interface languages (`lang/vi.json`, `lang/es.json`) and the API (Sanctum).
 
 ## Known issues
 
 - Vietnamese and Spanish interface translations do not exist yet. All interface text goes through `__()`, so pages show in English until `lang/vi.json` and `lang/es.json` are added (with review notes in `lang/README.md`).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
+- Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
+- A confirmed deadline cannot be edited or reopened yet; a wrong one can only be dismissed by a Helper.
+- Tests write to the development log (`storage/logs/laravel.log`), because `phpunit.xml` sets no `LOG_CHANNEL`. Harmless (tests use synthetic data), but it mixes test entries into the development log.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)
 
@@ -93,6 +102,13 @@ Phase 2B: extracting fields and the Helper's review.
 | "Try again" only for `processing_error`, only for Helpers; a failed document may go back to `uploaded` (decision before 2B) | Reading the same file again cannot fix an unreadable photo or a file that is too long. Retrying runs the tools again, so it shares the upload rate limit. | `DocumentStatus::canRetry()`, `RetryReading`, `DocumentPolicy::retry` |
 | A `scheduler` service in `compose.yaml` running `schedule:work` (decision before 2B) | The clean-up of leftover plaintext folders only helps if the schedule actually runs | `compose.yaml` |
 | An htmx request without a valid session gets 401 and `HX-Redirect` to the login page (decision before 2B) | The browser follows redirects inside htmx requests silently, so a redirect would put the login page inside the status area. htmx acts on `HX-Redirect` before it looks at the status code (checked in the htmx 2.0.11 source). After logging in, the person lands on their dashboard, not back on the letter, because the poll's URL is a fragment. | `bootstrap/app.php` |
+| Rules, not AI, propose fields in Phase 2; each proposal has a source span and a confidence | Explainable and testable, and the Helper sees why each value was proposed | [ADR 0006](adr/0006-rule-based-extraction-with-source-spans.md) |
+| A due date is a calendar day in the household's time zone, stored as 23:59:59 that day, converted to UTC | "Due January 15" means the whole of January 15 where the family lives, also across daylight-saving changes | `DueDate`, `ConfirmReview` |
+| Only the last 4 letters or digits of an account reference go into `obligations` | Enough to tell two accounts apart (D8); the full reference stays encrypted in `extracted_fields` | `ConfirmReview` |
+| Senders are saved per household by exact name (`counterparties`) | Groups later letters from the same sender without fuzzy matching, which could merge two different senders | `ConfirmReview` |
+| A field the rules did not find but the Helper filled in is stored as a correction of an empty proposal | Every confirmed value has a row with a review status, so corrections can be counted | `ConfirmReview` |
+| Confirming locks the document row and requires "needs review" | A double click or two Helpers at once create one deadline, not two | `ConfirmReview` |
+| Due dates on the deadlines page are shown in the household's time zone | The due day was confirmed in that time zone; showing it in another could move it to a different day | `obligations/index.blade.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

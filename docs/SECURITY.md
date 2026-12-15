@@ -1,6 +1,6 @@
 # Security and threat model
 
-_First written at the end of Phase 1, updated for Phase 2A (reading). Update it with every feature that touches data, people or keys._
+_First written at the end of Phase 1, updated for Phase 2A (reading) and 2B (extraction and review). Update it with every feature that touches data, people or keys._
 
 ## What we protect
 
@@ -8,7 +8,8 @@ _First written at the end of Phase 1, updated for Phase 2A (reading). Update it 
 | --- | --- |
 | Uploaded letters | Bills, medical, insurance, school and government letters: names, addresses, account numbers, health details |
 | File names | Often describe the letter ("IRS notice.pdf") |
-| Text read from letters | It is the letter: names, account numbers, amounts, diagnoses |
+| Text read from letters, and the fields found in it | It is the letter: names, account numbers, amounts, diagnoses |
+| Deadlines (obligations) | Who a household owes, how much and when |
 | Household membership | Who lives with whom, and who reads mail for whom |
 | The vault master key | Unlocks every stored file |
 | `APP_KEY` | Signs sessions, invitation and verification links; encrypts `original_name` |
@@ -26,11 +27,11 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 ## Controls in place
 
 ### Tenant isolation
-- Every household route is nested under `/households/{household}` and authorized by `HouseholdPolicy` or `DocumentPolicy`.
+- Every household route is nested under `/households/{household}` and authorized by `HouseholdPolicy`, `DocumentPolicy` or `ObligationPolicy`.
 - Outsiders always get **404**, never 403, so they cannot learn that a household or document exists.
-- `scopeBindings()` makes `{member}` and `{document}` resolve only within `{household}`. `DocumentPolicy` also checks the document's own household, a second layer if scoped binding is ever removed.
-- Households and documents have UUID v7 IDs, so they cannot be guessed by counting.
-- `TenantIsolationTest` covers every household route, including the document page and its status fragment, and a guard test fails when a new household route is added without isolation tests.
+- `scopeBindings()` makes `{member}`, `{document}` and `{obligation}` resolve only within `{household}`. `DocumentPolicy` and `ObligationPolicy` also check the record's own household, a second layer if scoped binding is ever removed.
+- Households, documents and obligations have UUID v7 IDs, so they cannot be guessed by counting.
+- `TenantIsolationTest` covers every household route, including the document page and its status fragment, the review page and its confirm action, and the deadlines page and its done and dismiss actions. A guard test fails when a new household route is added without isolation tests.
 
 ### Encryption at rest (envelope encryption)
 - Each file gets a random key and is encrypted with libsodium's secretstream (XChaCha20-Poly1305) in authenticated 64 KB chunks.
@@ -40,7 +41,8 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Text read from a document is encrypted with that document's own file key (XChaCha20-Poly1305, a fresh nonce each time), not with `APP_KEY` ([ADR 0005](adr/0005-encrypt-extracted-text-with-the-file-key.md)). The document ID and the text's purpose (such as `page:1`) are associated data, so text moved to another page or document fails to decrypt.
 - `original_name` is encrypted with Laravel's `encrypted` cast (AES-256-CBC with HMAC, keyed by `APP_KEY`).
 - Files are decrypted in two places only: `DocumentDownloadController`, after authorization, streamed with `Content-Disposition: attachment`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`; and the `ReadDocument` queue job, into a private temporary folder (see Reading).
-- Page text is never decrypted automatically by a model. In Phase 2A nothing decrypts it outside tests; Phase 2B's review page will, after authorization.
+- Extracted field values and the Helper's corrections are encrypted the same way, with purposes `field:{name}` and `correction:{name}`.
+- Page text and field values are never decrypted automatically by a model. They are decrypted in three places only: the `ExtractFields` job (page text, to find fields), `LoadReview` for the review page, and `ConfirmReview` (to compare the Helper's values with the proposals). The review routes are authorized before either runs.
 
 ### Uploads
 - The type is detected from the file's content with finfo (PDF, JPEG, PNG). Extensions and browser Content-Type headers are ignored.
@@ -61,8 +63,15 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Only Helpers may retry a letter that failed on our side (Members get 403, outsiders 404). Retries share the upload limit of 30 per hour, and each one is logged as `document.read_retried` with only the previous reason code.
 - htmx runs with `allowEval` and `allowScriptTags` off, since no page needs JavaScript in attributes or swapped fragments.
 
+### Review and deadlines (Phase 2B)
+- Only Helpers may open the review page and confirm (Members get 403, outsiders 404). Any member may mark a deadline done; only Helpers may dismiss one (decision D7), with the same 403 and 404 rule.
+- The review page shows the letter's own text, which an attacker can control by mailing a letter. Every piece of it is escaped: `HighlightedText` passes each segment through `e()` and adds only its own `<mark>` and `<span>` tags, and form values go through Blade's `{{ }}`. A test puts `<script>` and `<b>` in a letter and checks that only escaped text reaches the page.
+- Confirming happens in one transaction that locks the document row and requires "needs review": field statuses, the sender, the deadline, the status change and the activity entry are saved together or not at all.
+- Done and dismiss are conditional updates (`where status = open`), so two people pressing buttons at once cannot both change a deadline.
+- The review page title is a generic "Check this letter".
+
 ### What is stored unencrypted (decision D8)
-Everything read from a letter is encrypted with the document's file key: page text now, and in Phase 2B the extracted field values and the Helper's corrections. Obligations (Phase 2B) will keep these fields unencrypted, because the database must sort and filter by them, and the reminders in Phase 3 must find due items without decrypting every letter:
+Everything read from a letter is encrypted with the document's file key: page text, the extracted field values and the Helper's corrections. Obligations keep these fields unencrypted, because the database must sort and filter by them, and the reminders in Phase 3 must find due items without decrypting every letter:
 
 | Field | Why it is unencrypted |
 | --- | --- |
@@ -76,6 +85,8 @@ The rest of an obligation row holds no letter content: IDs, the document type (b
 **A counterparty name can itself be sensitive.** "Riverside Oncology Clinic", a debt collector or an immigration lawyer reveals a lot on its own. Someone with a copy of the database (threat 3) can read these names and amounts, but not the letters. If that is not acceptable later, the name could be encrypted with a household key and lists sorted in PHP.
 
 Also unencrypted, and revealing only how much text there is: `document_texts.word_count`, `documents.page_count`, and how each page was read (PDF text or OCR).
+
+`extracted_fields` stores, unencrypted, each field's name, confidence, review status and source position (page and byte offsets). The offsets reveal where in the letter a value was found, not the value.
 
 ### Accounts and invitations
 - Passwords need at least 12 characters and are hashed with bcrypt.
@@ -93,7 +104,7 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 - Entries are written in the same transaction as the change they record.
 - Metadata holds only IDs, roles, MIME types and sizes, plus a member's language and time zone when their settings change. Tests check that email addresses and file names never reach it.
 - No document content, file names or extracted values are written to application logs.
-- The `document.read` activity entry holds only page, OCR-page and word counts; `document.read_failed` holds only the reason code.
+- The `document.read` activity entry holds only page, OCR-page and word counts; `document.read_failed` holds only the reason code; `document.extracted` holds how many fields were found and flagged; `document.confirmed` holds how many were corrected and the obligation ID; `obligation.done` and `obligation.dismissed` hold nothing beyond who and which.
 - When reading fails for good, the log gets only the document ID and the exception's class. Tests check that no page text reaches the log, on success or failure.
 - A failed database query is logged with the exception class, the SQLSTATE code, MySQL's error number and the table or constraint name only, never the SQL statement, its values or MySQL's own message (which repeats values, such as a duplicated email address). `QueryFailureContext` builds that entry, and a reporting rule in `bootstrap/app.php` replaces Laravel's default report. The MySQL connection also masks values in exception messages (`mask_bindings_in_exception_messages`), so they do not appear on error pages either.
 
@@ -116,4 +127,6 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 | `APP_KEY` protects file names and signed links | A leaked `APP_KEY` exposes file names and allows forged links | Standard Laravel practice. Rotate with `APP_PREVIOUS_KEYS`. |
 | No two-factor authentication | A stolen password gives full access to the household | Later (Fortify supports 2FA and passkeys) |
 | Phone testing over plain HTTP on a local network | Traffic can be read on that Wi-Fi | Use synthetic documents only. Production must use HTTPS. |
+| Rule-based extraction can propose a wrong value with high confidence | A Helper who trusts the flags might confirm a wrong amount or date | Every value needs a Helper's confirmation, the source is highlighted, and corrections are recorded. Accuracy on real letters is unknown (PROGRESS.md). |
+| Counterparty names are matched exactly | A typo creates a second sender; two different senders with the same name share a row within a household | Accept; a household can only see its own senders |
 | Domain exceptions carry English messages that are translated with `__()` | If a message ever included data, it could leak into the interface | Messages are fixed strings with no data. |

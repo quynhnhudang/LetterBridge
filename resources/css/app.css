@@ -116,3 +116,11 @@ textarea { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--line);
 .letter-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.95rem; background: var(--surface); padding: 1rem; border-radius: 6px; }
 .letter-text mark { background: #fff1a8; outline: 2px solid #b38f00; border-radius: 2px; }
 .letter-text mark:target { background: #ffd84d; }
+
+/* Deadlines: a tab per status, one card per deadline. */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; padding: 0; margin: 1rem 0; }
+.tabs a { display: inline-block; padding: 0.4rem 0; }
+.tabs a[aria-current="page"] { font-weight: 700; color: var(--text); text-decoration: none; border-bottom: 3px solid var(--accent); }
+.deadlines { list-style: none; padding: 0; margin: 0; }
+.deadline-title { font-size: 1.1rem; margin: 0 0 0.5rem; }
+button.secondary { background: #fff; color: var(--accent); outline: 1px solid var(--accent); }

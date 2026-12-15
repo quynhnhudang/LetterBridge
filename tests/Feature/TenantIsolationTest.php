@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Letterbridge\Domain\Document\DocumentStatus;
 use Letterbridge\Domain\Document\ReadFailure;
 use Letterbridge\Domain\Household\HouseholdRole;
+use Letterbridge\Domain\Obligation\ObligationStatus;
 
 /*
  * Every route that touches household data must answer 404 to anyone outside
@@ -165,6 +166,30 @@ describe('another household\'s documents', function (): void {
     });
 });
 
+describe('another household\'s deadlines', function (): void {
+    beforeEach(function (): void {
+        $this->theirObligation = Obligation::factory()->for($this->theirs)->create(['account_last4' => '7731']);
+    });
+
+    it('cannot list them', function (): void {
+        $this->get(route('households.obligations.index', $this->theirs))->assertNotFound();
+    });
+
+    it('does not show them in our list', function (): void {
+        $this->get(route('households.obligations.index', $this->ours))->assertOk()->assertDontSee('7731');
+    });
+
+    it('cannot mark them done or dismiss them, through their URL or ours', function (): void {
+        foreach (['done', 'dismiss'] as $action) {
+            $this->post(route("households.obligations.{$action}", [$this->theirs, $this->theirObligation]))->assertNotFound();
+            $this->post(route("households.obligations.{$action}", [$this->ours, $this->theirObligation]))->assertNotFound();
+        }
+
+        expect($this->theirObligation->refresh()->status)->toBe(ObligationStatus::Open)
+            ->and(ActivityLog::query()->where('subject_id', $this->theirObligation->id)->count())->toBe(0);
+    });
+});
+
 describe('mixing IDs between households', function (): void {
     it('cannot edit their member through our household URL', function (): void {
         $this->get(route('households.members.edit', [$this->ours, $this->theirMember]))->assertNotFound();
@@ -189,6 +214,7 @@ it('still lets us reach our own household\'s pages and documents', function (): 
     $this->get(route('households.documents.download', [$this->ours, $this->ourDocument]))->assertOk();
     $this->get(route('households.documents.show', [$this->ours, $this->ourDocument]))->assertOk();
     $this->get(route('households.documents.status', [$this->ours, $this->ourDocument]))->assertOk();
+    $this->get(route('households.obligations.index', $this->ours))->assertOk();
     $this->get(route('households.members.edit', [$this->ours, $this->ours->memberFor($this->me)]))->assertOk();
 });
 
@@ -207,6 +233,9 @@ it('covers every route that takes a household', function (): void {
         'households.documents.retry',
         'households.documents.review',
         'households.documents.confirm',
+        'households.obligations.index',
+        'households.obligations.done',
+        'households.obligations.dismiss',
     ];
 
     $householdRoutes = collect(app('router')->getRoutes()->getRoutes())

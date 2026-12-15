@@ -11,6 +11,7 @@ use App\Http\Controllers\DocumentReviewController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\ObligationController;
 use App\Models\Household;
 use Illuminate\Support\Facades\Route;
 
@@ -82,6 +83,18 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::get('/documents/{document}/download', DocumentDownloadController::class)
                 ->name('documents.download')
                 ->can('download', 'document');
+
+            Route::get('/obligations', [ObligationController::class, 'index'])
+                ->name('obligations.index')
+                ->can('view', 'household');
+
+            Route::post('/obligations/{obligation}/done', [ObligationController::class, 'done'])
+                ->name('obligations.done')
+                ->can('markDone', 'obligation');
+
+            Route::post('/obligations/{obligation}/dismiss', [ObligationController::class, 'dismiss'])
+                ->name('obligations.dismiss')
+                ->can('dismiss', 'obligation');
         });
 });
 

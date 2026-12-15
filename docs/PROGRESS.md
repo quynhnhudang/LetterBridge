@@ -48,6 +48,7 @@
 ### Phase 3B: Reminders, summaries, activity and the API (in progress)
 
 - Emails in a language with unchecked machine translations carry the same note as pages, in that language, starting with the invitation email.
+- Failed queue jobs are deleted after a week (`queue:prune-failed --hours=168`, daily), because a failed email's payload holds the recipient's address.
 
 ## Next
 
@@ -129,6 +130,7 @@ Phase 3B: reminders, the activity page for Helpers, plain-language summaries for
 | Laravel's sample `custom` validation message removed from `lang/en/validation.php` | It is an example (`attribute-name.rule-name`), and every translation would otherwise have to carry it | `lang/en/validation.php` |
 | Vietnamese error messages start with `:Attribute` where the field name begins the sentence | Laravel capitalises the field name there, so the sentence starts with a capital letter | `lang/vi/validation.php` |
 | The Spanish translation uses the formal *usted* | Many readers are older relatives, and official letters use *usted*; the reviewer may decide otherwise | `lang/es.json` |
+| Failed queue jobs are kept for 7 days | Long enough to look into a failure after a weekend; short enough that a failed email's address does not linger | `routes/console.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later
@@ -140,7 +142,6 @@ Phase 3B: reminders, the activity page for Helpers, plain-language summaries for
 - A MySQL trigger that refuses UPDATE and DELETE on `activity_log`, closing the raw-query gap. Triggers do not fire for `TRUNCATE`, so the application's database user would also need to lose the `DROP` privilege (which `TRUNCATE` requires).
 - An activity page for Helpers (Phase 3B).
 - A retention policy for the activity log (D25): how long entries are kept, and how they are removed without breaking the append-only rule.
-- Pruning failed queue jobs on a schedule (`queue:prune-failed`), since a failed email's payload holds the recipient's address.
 - Removing PDF metadata (author, creator) on upload.
 - Deleting documents by destroying their wrapped key ("crypto-shredding").
 - Several households per user, with a household switcher.

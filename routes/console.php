@@ -13,3 +13,8 @@ Artisan::command('inspire', function () {
 // Runs in Sail's scheduler container (`schedule:work`); in production, call
 // `php artisan schedule:run` every minute from cron.
 Schedule::command('reading:prune-workspaces')->hourly();
+
+// A job that failed for good keeps its payload, which for a queued email
+// includes the recipient's address. Keep failed jobs a week, long enough to
+// look into a failure, then delete them.
+Schedule::command('queue:prune-failed', ['--hours' => 168])->daily();

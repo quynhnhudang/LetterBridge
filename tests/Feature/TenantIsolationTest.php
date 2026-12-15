@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\ActivityLog;
+use App\Models\Document;
+use App\Models\HouseholdInvitation;
+use App\Models\HouseholdMember;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Letterbridge\Domain\Household\HouseholdRole;
+
+/*
+ * Every route that touches household data must answer 404 to anyone outside
+ * that household: the same answer as for a record that does not exist, so an
+ * outsider cannot even learn that it exists.
+ *
+ * "Ours" is the signed-in user's household, where they are a Helper, so
+ * these tests prove that being a Helper somewhere grants nothing elsewhere.
+ */
+
+beforeEach(function (): void {
+    Mail::fake();
+
+    [$this->ours, $this->me] = householdWith(HouseholdRole::Helper);
+    [$this->theirs, $theirHelper] = householdWith(HouseholdRole::Helper);
+
+    $this->theirMember = $this->theirs->memberFor($theirHelper);
+    $this->theirDocument = Document::factory()->for($this->theirs)->create();
+    $this->ourDocument = Document::factory()->for($this->ours)->create();
+
+    $this->actingAs($this->me);
+});
+
+describe('another household\'s pages', function (): void {
+    it('hides the household page', function (): void {
+        $this->get(route('households.show', $this->theirs))->assertNotFound();
+    });
+
+    it('answers exactly like a household that does not exist', function (): void {
+        $missing = $this->get(route('households.show', (string) Str::uuid7()));
+        $theirs = $this->get(route('households.show', $this->theirs));
+
+        expect($theirs->status())->toBe(404)
+            ->and($missing->status())->toBe(404);
+    });
+
+    it('hides the upload form', function (): void {
+        $this->get(route('households.documents.create', $this->theirs))->assertNotFound();
+    });
+
+    it('hides member edit pages', function (): void {
+        $this->get(route('households.members.edit', [$this->theirs, $this->theirMember]))->assertNotFound();
+    });
+
+    it('hides them from someone who belongs to no household at all', function (): void {
+        $this->actingAs(User::factory()->create())
+            ->get(route('households.show', $this->theirs))
+            ->assertNotFound();
+    });
+});
+
+describe('changing another household', function (): void {
+    it('cannot send invitations from it', function (): void {
+        $this->post(route('households.invitations.store', $this->theirs), [
+            'email' => 'someone@example.test',
+            'role' => 'helper',
+            'language' => 'en',
+            'timezone' => 'UTC',
+        ])->assertNotFound();
+
+        expect(HouseholdInvitation::count())->toBe(0);
+        Mail::assertNothingSent();
+    });
+
+    it('cannot change its members', function (): void {
+        $this->patch(route('households.members.update', [$this->theirs, $this->theirMember]), [
+            'role' => 'member',
+            'language' => 'vi',
+            'timezone' => 'UTC',
+        ])->assertNotFound();
+
+        expect($this->theirMember->fresh()?->role)->toBe(HouseholdRole::Helper);
+    });
+
+    it('cannot remove its members', function (): void {
+        $this->delete(route('households.members.destroy', [$this->theirs, $this->theirMember]))->assertNotFound();
+
+        expect(HouseholdMember::query()->whereKey($this->theirMember->id)->exists())->toBeTrue();
+    });
+
+    it('cannot upload into it', function (): void {
+        $this->post(route('households.documents.store', $this->theirs), [
+            'document' => UploadedFile::fake()->createWithContent('letter.pdf', "%PDF-1.4\n% synthetic\n%%EOF\n"),
+        ])->assertNotFound();
+
+        expect($this->theirs->documents()->count())->toBe(1);
+    });
+});
+
+describe('another household\'s documents', function (): void {
+    it('cannot download them through their household URL', function (): void {
+        $this->get(route('households.documents.download', [$this->theirs, $this->theirDocument]))->assertNotFound();
+    });
+
+    it('cannot download them by putting their ID under our household URL', function (): void {
+        $this->get(route('households.documents.download', [$this->ours, $this->theirDocument]))->assertNotFound();
+    });
+
+    it('does not list them on our household page', function (): void {
+        $this->get(route('households.show', $this->ours))
+            ->assertOk()
+            ->assertSee($this->ourDocument->original_name)
+            ->assertDontSee($this->theirDocument->original_name)
+            ->assertDontSee($this->theirDocument->id);
+    });
+
+    it('writes nothing to the activity log when access is refused', function (): void {
+        $before = ActivityLog::count();
+
+        $this->get(route('households.documents.download', [$this->theirs, $this->theirDocument]));
+        $this->get(route('households.documents.download', [$this->ours, $this->theirDocument]));
+
+        expect(ActivityLog::count())->toBe($before);
+    });
+});
+
+describe('mixing IDs between households', function (): void {
+    it('cannot edit their member through our household URL', function (): void {
+        $this->get(route('households.members.edit', [$this->ours, $this->theirMember]))->assertNotFound();
+        $this->patch(route('households.members.update', [$this->ours, $this->theirMember]), [
+            'role' => 'member', 'language' => 'en', 'timezone' => 'UTC',
+        ])->assertNotFound();
+        $this->delete(route('households.members.destroy', [$this->ours, $this->theirMember]))->assertNotFound();
+
+        expect($this->theirMember->fresh()?->role)->toBe(HouseholdRole::Helper);
+    });
+
+    it('cannot reach our own member through their household URL', function (): void {
+        $ourMember = $this->ours->memberFor($this->me);
+
+        $this->get(route('households.members.edit', [$this->theirs, $ourMember]))->assertNotFound();
+    });
+});
+
+it('still lets us reach our own household\'s pages and documents', function (): void {
+    $this->get(route('households.show', $this->ours))->assertOk();
+    $this->get(route('households.documents.create', $this->ours))->assertOk();
+    $this->get(route('households.documents.download', [$this->ours, $this->ourDocument]))->assertOk();
+    $this->get(route('households.members.edit', [$this->ours, $this->ours->memberFor($this->me)]))->assertOk();
+});
+
+it('covers every route that takes a household', function (): void {
+    $tested = [
+        'households.show',
+        'households.invitations.store',
+        'households.members.edit',
+        'households.members.update',
+        'households.members.destroy',
+        'households.documents.create',
+        'households.documents.store',
+        'households.documents.download',
+    ];
+
+    $householdRoutes = collect(app('router')->getRoutes()->getRoutes())
+        ->filter(fn (Route $route): bool => in_array('household', $route->parameterNames(), true))
+        ->map(fn (Route $route): ?string => $route->getName())
+        ->sort()
+        ->values()
+        ->all();
+
+    // If this fails, a new household route was added: add isolation tests for it above.
+    expect($householdRoutes)->toEqual(collect($tested)->sort()->values()->all());
+});
+
+it('uses UUIDs, so household and document IDs cannot be guessed by counting', function (): void {
+    expect(Str::isUuid($this->theirs->id))->toBeTrue()
+        ->and(Str::isUuid($this->theirDocument->id))->toBeTrue();
+});

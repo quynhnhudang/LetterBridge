@@ -44,6 +44,7 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 | `tests/` excluded from PHPStan | Pest's API uses magic methods PHPStan cannot follow, and suppressing errors is not allowed | `phpstan.neon` |
 | Tailwind and Bunny Fonts removed | The brief asks for minimal CSS, and fonts from a third party leak visits | `package.json` |
 | Uploads use the `FileType` enum, not `DocumentType` | `DocumentType` is reserved for the kind of letter (bill, insurance…) | `app/Uploads/FileType.php` |
+| CI installs PHP with `shivammathur/setup-php`, pinned to the commit of release 2.40.0 | Prebuilt PHP and extensions install in seconds. Pinning to a commit SHA means a moved or replaced `v2` tag cannot change what runs in CI. Update the SHA deliberately when upgrading. | `.github/workflows/ci.yml` |
 
 ## Later
 

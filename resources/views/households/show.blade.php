@@ -1,6 +1,38 @@
 <x-layout :title="$household->name">
     <p class="muted">{{ __('Time zone') }}: {{ $household->timezone }}</p>
 
+    <h2>{{ __('Letters') }}</h2>
+    <p><a href="{{ route('households.documents.create', $household) }}">{{ __('Upload a letter') }}</a></p>
+
+    @if ($documents->isEmpty())
+        <p class="muted">{{ __('No letters yet.') }}</p>
+    @else
+        <table>
+            <thead>
+                <tr>
+                    <th>{{ __('File') }}</th>
+                    <th>{{ __('Uploaded') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($documents as $document)
+                    <tr>
+                        <td>
+                            <a href="{{ route('households.documents.download', [$household, $document]) }}">{{ $document->original_name }}</a>
+                            <br><span class="muted">{{ Number::fileSize($document->size_bytes) }}</span>
+                        </td>
+                        <td>
+                            {{ $document->created_at->timezone($household->timezone)->toFormattedDateString() }}
+                            @if ($document->uploader)
+                                <br><span class="muted">{{ $document->uploader->name }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
     <h2>{{ __('People') }}</h2>
     <table>
         <thead>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembershipController;
@@ -32,19 +34,31 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('households.show')
         ->can('view', 'household');
 
-    // scopeBindings(): {member} must belong to {household}, or the route returns 404.
+    // scopeBindings(): {member} and {document} must belong to {household}, or the route returns 404.
     Route::prefix('/households/{household}')
         ->name('households.')
         ->scopeBindings()
-        ->can('manageMembers', 'household')
         ->group(function (): void {
-            Route::post('/invitations', [InvitationController::class, 'store'])
-                ->name('invitations.store')
-                ->middleware('throttle:invitations');
+            Route::can('manageMembers', 'household')->group(function (): void {
+                Route::post('/invitations', [InvitationController::class, 'store'])
+                    ->name('invitations.store')
+                    ->middleware('throttle:invitations');
 
-            Route::get('/members/{member}/edit', [MembershipController::class, 'edit'])->name('members.edit');
-            Route::patch('/members/{member}', [MembershipController::class, 'update'])->name('members.update');
-            Route::delete('/members/{member}', [MembershipController::class, 'destroy'])->name('members.destroy');
+                Route::get('/members/{member}/edit', [MembershipController::class, 'edit'])->name('members.edit');
+                Route::patch('/members/{member}', [MembershipController::class, 'update'])->name('members.update');
+                Route::delete('/members/{member}', [MembershipController::class, 'destroy'])->name('members.destroy');
+            });
+
+            Route::can('uploadDocuments', 'household')->group(function (): void {
+                Route::get('/documents/create', [DocumentController::class, 'create'])->name('documents.create');
+                Route::post('/documents', [DocumentController::class, 'store'])
+                    ->name('documents.store')
+                    ->middleware('throttle:uploads');
+            });
+
+            Route::get('/documents/{document}/download', DocumentDownloadController::class)
+                ->name('documents.download')
+                ->can('download', 'document');
         });
 });
 

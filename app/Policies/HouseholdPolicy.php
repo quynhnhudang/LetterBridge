@@ -26,6 +26,14 @@ final class HouseholdPolicy
         return $household->hasMember($user) ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /**
+     * Any member can upload, so a parent can photograph a letter themselves.
+     */
+    public function uploadDocuments(User $user, Household $household): Response
+    {
+        return $this->view($user, $household);
+    }
+
     public function manageMembers(User $user, Household $household): Response
     {
         if (! $household->hasMember($user)) {

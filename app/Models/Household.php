@@ -40,6 +40,14 @@ final class Household extends Model
         return $this->hasMany(HouseholdInvitation::class);
     }
 
+    /**
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     public function memberFor(User $user): ?HouseholdMember
     {
         return $this->members()->whereBelongsTo($user)->first();

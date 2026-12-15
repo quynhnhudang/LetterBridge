@@ -27,6 +27,8 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Test-only vault key. It protects nothing real; production keys never go in the repository. -->
+        <env name="LETTERBRIDGE_VAULT_KEY" value="dGVzdC1vbmx5LXZhdWx0LWtleS0zMi1ieXRlcy0hISE="/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

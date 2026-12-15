@@ -47,6 +47,7 @@ final class HouseholdController extends Controller
         return view('households.show', [
             'household' => $household,
             'members' => $household->members()->with('user')->orderBy('id')->get(),
+            'documents' => $household->documents()->with('uploader')->latest()->get(),
             'isHelper' => $isHelper,
             'invitations' => $isHelper
                 ? $household->invitations()->pending()->latest()->get()

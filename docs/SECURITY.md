@@ -1,6 +1,6 @@
 # Security and threat model
 
-_First written at the end of Phase 1, updated for Phase 2A (reading) and 2B (extraction and review). Update it with every feature that touches data, people or keys._
+_First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extraction and review) and 3A. Update it with every feature that touches data, people or keys._
 
 ## What we protect
 
@@ -31,7 +31,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Outsiders always get **404**, never 403, so they cannot learn that a household or document exists.
 - `scopeBindings()` makes `{member}`, `{document}` and `{obligation}` resolve only within `{household}`. `DocumentPolicy` and `ObligationPolicy` also check the record's own household, a second layer if scoped binding is ever removed.
 - Households, documents and obligations have UUID v7 IDs, so they cannot be guessed by counting.
-- `TenantIsolationTest` covers every household route, including the document page and its status fragment, the review page and its confirm action, and the deadlines page and its done and dismiss actions. A guard test fails when a new household route is added without isolation tests.
+- `TenantIsolationTest` covers every household route, including the document page and its status fragment, the review page and its confirm action, the reopen page and its action, and the deadlines page and its done and dismiss actions. A guard test fails when a new household route is added without isolation tests.
 
 ### Encryption at rest (envelope encryption)
 - Each file gets a random key and is encrypted with libsodium's secretstream (XChaCha20-Poly1305) in authenticated 64 KB chunks.
@@ -41,7 +41,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Text read from a document is encrypted with that document's own file key (XChaCha20-Poly1305, a fresh nonce each time), not with `APP_KEY` ([ADR 0005](adr/0005-encrypt-extracted-text-with-the-file-key.md)). The document ID and the text's purpose (such as `page:1`) are associated data, so text moved to another page or document fails to decrypt.
 - `original_name` is encrypted with Laravel's `encrypted` cast (AES-256-CBC with HMAC, keyed by `APP_KEY`).
 - Files are decrypted in two places only: `DocumentDownloadController`, after authorization, streamed with `Content-Disposition: attachment`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`; and the `ReadDocument` queue job, into a private temporary folder (see Reading).
-- Extracted field values and the Helper's corrections are encrypted the same way, with purposes `field:{name}` and `correction:{name}`.
+- Extracted field values and the Helper's corrections are encrypted the same way, with purposes `field:{name}` and `correction:{name}`. A correction's associated data does not name its round of review ([ADR 0007](adr/0007-review-rounds.md)): someone who can write to the database could swap corrections between rounds of the same letter, but not between fields or letters.
 - Page text and field values are never decrypted automatically by a model. They are decrypted in three places only: the `ExtractFields` job (page text, to find fields), `LoadReview` for the review page, and `ConfirmReview` (to compare the Helper's values with the proposals). The review routes are authorized before either runs.
 
 ### Uploads
@@ -69,6 +69,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Confirming happens in one transaction that locks the document row and requires "needs review": field statuses, the sender, the deadline, the status change and the activity entry are saved together or not at all.
 - Done and dismiss are conditional updates (`where status = open`), so two people pressing buttons at once cannot both change a deadline.
 - The review page title is a generic "Check this letter".
+- Only Helpers may reopen a confirmed letter (Members get 403, outsiders 404). Reopening locks the document row, requires "confirmed", and dismisses the open deadline in the same transaction, so a letter never has two open deadlines. Earlier rounds of review are kept, not overwritten. `document.reopened` holds only the round number and whether a deadline was dismissed.
 
 ### What is stored unencrypted (decision D8)
 Everything read from a letter is encrypted with the document's file key: page text, the extracted field values and the Helper's corrections. Obligations keep these fields unencrypted, because the database must sort and filter by them, and the reminders in Phase 3 must find due items without decrypting every letter:

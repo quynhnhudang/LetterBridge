@@ -16,11 +16,13 @@ it('lets an open deadline become done or dismissed, and nothing else', function 
     'reopen a dismissed one' => [ObligationStatus::Dismissed, ObligationStatus::Open, false],
 ]);
 
-it('lets any member mark a deadline done, but only Helpers dismiss one or review letters (D7)', function (): void {
+it('lets any member mark a deadline done, but only Helpers dismiss one, review letters or reopen them (D7)', function (): void {
     expect(HouseholdRole::Member->canMarkObligationsDone())->toBeTrue()
         ->and(HouseholdRole::Helper->canMarkObligationsDone())->toBeTrue()
         ->and(HouseholdRole::Member->canDismissObligations())->toBeFalse()
         ->and(HouseholdRole::Helper->canDismissObligations())->toBeTrue()
+        ->and(HouseholdRole::Member->canReopenLetters())->toBeFalse()
+        ->and(HouseholdRole::Helper->canReopenLetters())->toBeTrue()
         ->and(HouseholdRole::Member->canReviewLetters())->toBeFalse()
         ->and(HouseholdRole::Helper->canReviewLetters())->toBeTrue();
 });

@@ -31,7 +31,11 @@
 <x-layout :title="__('Check this letter')">
     <p><a href="{{ route('households.documents.show', [$household, $document]) }}">{{ __('Back to the letter') }}</a></p>
 
-    <p>{{ __('Letterbridge read this letter and found the details below. Check each one against the letter, correct anything that is wrong, then confirm. Nothing becomes a deadline until you do.') }}</p>
+    @if ($confirmedBefore)
+        <p>{{ __('This letter was confirmed before and reopened. The boxes show what was confirmed last time; where that differs from what Letterbridge found, the finding is shown underneath. Correct anything that is wrong, then confirm.') }}</p>
+    @else
+        <p>{{ __('Letterbridge read this letter and found the details below. Check each one against the letter, correct anything that is wrong, then confirm. Nothing becomes a deadline until you do.') }}</p>
+    @endif
 
     <div class="review">
         <form method="POST" action="{{ route('households.documents.confirm', [$household, $document]) }}" class="stack card">
@@ -59,11 +63,18 @@
                         <input id="account_reference" name="account_reference" type="text" value="{{ old('account_reference', $field->value) }}" @error('account_reference') aria-invalid="true" aria-describedby="account_reference-error" @enderror>
                     @endif
 
-                    @if ($field->value === null)
+                    @if ($field->differsFromProposal())
+                        <p class="hint">
+                            {{ $field->proposed === null ? __('Letterbridge found nothing here.') : __('Letterbridge found: :value', ['value' => $name === 'document_type' ? $typeLabels[$field->proposed] ?? $field->proposed : $field->proposed]) }}
+                            @if ($field->source !== null)
+                                <a href="#source-{{ $name }}">{{ __('See where it was found (page :page)', ['page' => $field->source->page]) }}</a>
+                            @endif
+                        </p>
+                    @elseif ($field->value === null)
                         <p class="hint">{{ __('Not found in the letter. Fill it in if the letter has it.') }}</p>
                     @else
                         <p class="hint">
-                            @if ($field->confidence?->needsReview())
+                            @if (! $field->confirmedBefore && $field->confidence?->needsReview())
                                 <strong>{{ __('Check carefully: this is a guess.') }}</strong>
                             @endif
                             @if ($field->source !== null)

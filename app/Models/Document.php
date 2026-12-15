@@ -38,6 +38,8 @@ use Letterbridge\Domain\Document\ReadFailure;
  * @property-read Collection<int, DocumentText> $texts
  * @property-read Extraction|null $extraction
  * @property-read Obligation|null $obligation
+ * @property-read Collection<int, Review> $reviews
+ * @property-read Review|null $latestReview
  */
 #[Fillable(['household_id', 'uploaded_by', 'original_name', 'mime', 'size_bytes', 'sha256', 'vault_path', 'wrapped_key', 'status'])]
 #[Hidden(['vault_path', 'wrapped_key'])]
@@ -79,11 +81,30 @@ final class Document extends Model
     }
 
     /**
+     * The newest deadline: a reopened letter keeps the older ones as history.
+     * UUID v7 IDs grow with time, so the newest has the greatest ID.
+     *
      * @return HasOne<Obligation, $this>
      */
     public function obligation(): HasOne
     {
-        return $this->hasOne(Obligation::class);
+        return $this->hasOne(Obligation::class)->latestOfMany();
+    }
+
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class)->orderBy('round');
+    }
+
+    /**
+     * @return HasOne<Review, $this>
+     */
+    public function latestReview(): HasOne
+    {
+        return $this->hasOne(Review::class)->latestOfMany('round');
     }
 
     /**

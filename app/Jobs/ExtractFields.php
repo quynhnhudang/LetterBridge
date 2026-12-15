@@ -24,7 +24,6 @@ use Letterbridge\Domain\Document\DocumentStatus;
 use Letterbridge\Domain\Document\ReadFailure;
 use Letterbridge\Domain\Extraction\LetterText;
 use Letterbridge\Domain\Extraction\ProposedField;
-use Letterbridge\Domain\Extraction\ReviewStatus;
 use Letterbridge\Domain\Extraction\RuleBasedExtractor;
 use Throwable;
 
@@ -91,7 +90,6 @@ final class ExtractFields implements ShouldBeUnique, ShouldQueue
                     'source_page' => $proposal->source?->page,
                     'source_start' => $proposal->source?->start,
                     'source_end' => $proposal->source?->end,
-                    'status' => ReviewStatus::Proposed,
                 ]);
             }
 

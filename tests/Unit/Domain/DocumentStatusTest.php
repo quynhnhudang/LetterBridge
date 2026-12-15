@@ -29,9 +29,9 @@ it('never moves backwards, skips a step, or stays put', function (DocumentStatus
     'back from review' => [DocumentStatus::NeedsReview, DocumentStatus::Reading],
 ]);
 
-it('treats confirmed as final', function (): void {
+it('lets a confirmed document go back only to needs review, to be reopened', function (): void {
     foreach (DocumentStatus::cases() as $next) {
-        expect(DocumentStatus::Confirmed->canTransitionTo($next))->toBeFalse();
+        expect(DocumentStatus::Confirmed->canTransitionTo($next))->toBe($next === DocumentStatus::NeedsReview);
     }
 });
 

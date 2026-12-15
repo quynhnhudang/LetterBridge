@@ -38,9 +38,13 @@
 - Deadlines page: open, done and dismissed tabs, soonest first. Any member may mark a deadline done; only Helpers may dismiss one (decision D7). Both are logged.
 - Tests: value objects, the extractor, the sample letters (perfect text and real tools), extraction, the review page (including escaping), confirming, the deadlines page, and isolation for every new route.
 
+### Phase 3A: Fixing reviews, invitations and languages (in progress)
+
+- Reopen for review: a Helper can send a confirmed letter back to "needs review". Its open deadline is dismissed (a done one stays done), the review page shows what was confirmed last time with the original finding underneath, and every round of review is kept ([ADR 0007](adr/0007-review-rounds.md)). Logged as `document.reopened`.
+
 ## Next
 
-Phase 3: reminders, interface languages (`lang/vi.json`, `lang/es.json`) and the API (Sanctum).
+Phase 3A continues: queuing the invitation email, then Vietnamese and Spanish translations. Then Phase 3B: reminders, the activity page for Helpers, plain-language summaries for Members, and the API.
 
 ## Known issues
 
@@ -48,7 +52,6 @@ Phase 3: reminders, interface languages (`lang/vi.json`, `lang/es.json`) and the
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
 - Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
-- A confirmed deadline cannot be edited or reopened yet; a wrong one can only be dismissed by a Helper.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)
 
@@ -109,6 +112,10 @@ Phase 3: reminders, interface languages (`lang/vi.json`, `lang/es.json`) and the
 | Confirming locks the document row and requires "needs review" | A double click or two Helpers at once create one deadline, not two | `ConfirmReview` |
 | Due dates on the deadlines page are shown in the household's time zone | The due day was confirmed in that time zone; showing it in another could move it to a different day | `obligations/index.blade.php` |
 | Tests log to the `null` channel (`LOG_CHANNEL=null` in `phpunit.xml`) | Test runs no longer add entries to the development log. Log events still fire, so tests that check what is logged keep working. | `phpunit.xml` |
+| Each review is a round (`reviews`, `field_reviews`); reopening dismisses an open deadline and keeps the history (D12, D13) | A wrong confirmation could not be fixed, and fixing it must not erase what was confirmed before | [ADR 0007](adr/0007-review-rounds.md) |
+| A reopened letter's review page shows the last confirmed values, with the original finding as a hint (D14) | The Helper usually needs to fix one field, not redo them all | `LoadReview` |
+| Fields are compared with the software's proposal in every round | "Corrected" keeps one meaning: the software got it wrong | `ConfirmReview` |
+| Phase 3 is built in two parts, with a report after 3A (D11) | Smaller steps to review | This file |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

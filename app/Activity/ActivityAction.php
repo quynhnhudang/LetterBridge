@@ -18,6 +18,7 @@ enum ActivityAction: string
     case DocumentReadRetried = 'document.read_retried';
     case DocumentExtracted = 'document.extracted';
     case DocumentConfirmed = 'document.confirmed';
+    case DocumentReopened = 'document.reopened';
     case ObligationDone = 'obligation.done';
     case ObligationDismissed = 'obligation.dismissed';
 }

@@ -23,6 +23,12 @@ enum HouseholdRole: string
         return $this === self::Helper;
     }
 
+    /** Sending a confirmed letter back to review, to fix what was confirmed. */
+    public function canReopenLetters(): bool
+    {
+        return $this === self::Helper;
+    }
+
     /**
      * Anyone in the household can report a deadline as done (decision D7):
      * whoever paid the bill should be able to say so.

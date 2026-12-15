@@ -9,9 +9,10 @@ namespace Letterbridge\Domain\Document;
  *
  *   uploaded → reading → extracting → needs_review → confirmed
  *
- * Any step before review can end in failed instead. Confirmed is final. A
- * failed document goes back to uploaded only when a Helper tries again, and
- * only if its failure reason allows that (canRetry()). The background jobs
+ * Any step before review can end in failed instead. A failed document goes
+ * back to uploaded only when a Helper tries again, and only if its failure
+ * reason allows that (canRetry()). A confirmed document goes back to
+ * needs_review only when a Helper reopens it to fix what was confirmed. The background jobs
  * check canTransitionTo() before every change, so a retried or duplicated
  * job can never move a document backwards.
  *
@@ -35,7 +36,7 @@ enum DocumentStatus: string
             self::Extracting => [self::NeedsReview, self::Failed],
             self::NeedsReview => [self::Confirmed],
             self::Failed => [self::Uploaded],
-            self::Confirmed => [],
+            self::Confirmed => [self::NeedsReview],
         }, strict: true);
     }
 

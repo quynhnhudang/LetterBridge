@@ -6,8 +6,9 @@ use App\Activity\ActivityAction;
 use App\Models\ActivityLog;
 use App\Models\Counterparty;
 use App\Models\Document;
-use App\Models\ExtractedField;
+use App\Models\FieldReview;
 use App\Models\Obligation;
+use App\Models\Review;
 use App\Vault\DocumentVault;
 use Letterbridge\Domain\Document\DocumentStatus;
 use Letterbridge\Domain\Extraction\FieldName;
@@ -56,10 +57,13 @@ function reviewUrl(Document $document): string
     return route('households.documents.review', [$document->household_id, $document]);
 }
 
-function reviewedField(Document $document, FieldName $name): ExtractedField
+/**
+ * What the Helper did with a field in the letter's latest round of review.
+ */
+function reviewedField(Document $document, FieldName $name): FieldReview
 {
-    $field = $document->refresh()->extraction?->fields->firstWhere('field', $name);
-    assert($field instanceof ExtractedField);
+    $field = $document->refresh()->latestReview?->fields->firstWhere('field', $name);
+    assert($field instanceof FieldReview);
 
     return $field;
 }
@@ -142,15 +146,19 @@ describe('confirming', function (): void {
             ->and($obligation->status)->toBe(ObligationStatus::Open)
             ->and($obligation->confirmed_by)->toBe($this->helper->id);
 
+        $review = Review::query()->sole();
+        expect($review->round)->toBe(1)
+            ->and($review->confirmed_by)->toBe($this->helper->id)
+            ->and($obligation->review_id)->toBe($review->id);
+
         foreach (FieldName::cases() as $name) {
             $field = reviewedField($this->document, $name);
             expect($field->status)->toBe(ReviewStatus::Accepted)
-                ->and($field->encrypted_correction)->toBeNull()
-                ->and($field->reviewed_by)->toBe($this->helper->id);
+                ->and($field->encrypted_correction)->toBeNull();
         }
 
         expect(ActivityLog::query()->where('action', ActivityAction::DocumentConfirmed)->sole()->metadata)
-            ->toEqual(['fields_corrected' => 0, 'obligation_id' => $obligation->id]);
+            ->toEqual(['round' => 1, 'fields_corrected' => 0, 'obligation_id' => $obligation->id]);
     });
 
     it('sets the deadline to the end of the due day in the household\'s time zone', function (): void {
@@ -167,7 +175,7 @@ describe('confirming', function (): void {
         $correction = app(DocumentVault::class)->decryptText(
             $this->document->vaultEntry(),
             $this->document->id,
-            ExtractedField::correctionPurpose(FieldName::Amount),
+            FieldReview::correctionPurpose(FieldName::Amount),
             (string) $amount->encrypted_correction,
         );
 
@@ -196,7 +204,7 @@ describe('confirming', function (): void {
         $field = reviewedField($document, FieldName::AccountReference);
 
         expect($field->status)->toBe(ReviewStatus::Corrected)
-            ->and($field->source())->toBeNull()
+            ->and($document->extraction?->fields->firstWhere('field', FieldName::AccountReference))->toBeNull()
             ->and(Obligation::query()->sole()->account_last4)->toBe('01AB')
             ->and(Obligation::query()->sole()->amount_cents)->toBeNull()
             ->and(Obligation::query()->sole()->due_at)->toBeNull();
@@ -224,13 +232,19 @@ describe('confirming', function (): void {
     });
 
     it('changes nothing if any part of saving fails', function (): void {
-        // An obligation already pointing at this document makes the insert fail.
-        Obligation::factory()->for($this->household)->create(['document_id' => $this->document->id]);
+        // The activity entry is written last, so failing there proves everything before it is undone.
+        ActivityLog::creating(function (ActivityLog $entry): void {
+            if ($entry->action === ActivityAction::DocumentConfirmed) {
+                throw new RuntimeException('Simulated failure.');
+            }
+        });
 
         $this->post(confirmUrl($this->document), billAnswers())->assertServerError();
 
         expect($this->document->refresh()->status)->toBe(DocumentStatus::NeedsReview)
-            ->and(reviewedField($this->document, FieldName::Amount)->status)->toBe(ReviewStatus::Proposed)
+            ->and(Review::count())->toBe(0)
+            ->and(FieldReview::count())->toBe(0)
+            ->and(Obligation::count())->toBe(0)
             ->and(Counterparty::count())->toBe(0)
             ->and(ActivityLog::query()->where('action', ActivityAction::DocumentConfirmed)->count())->toBe(0);
     });

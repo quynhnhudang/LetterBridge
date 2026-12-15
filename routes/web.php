@@ -6,6 +6,7 @@ use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\DocumentReopenController;
 use App\Http\Controllers\DocumentRetryController;
 use App\Http\Controllers\DocumentReviewController;
 use App\Http\Controllers\HouseholdController;
@@ -78,6 +79,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::can('review', 'document')->group(function (): void {
                 Route::get('/documents/{document}/review', [DocumentReviewController::class, 'edit'])->name('documents.review');
                 Route::post('/documents/{document}/review', [DocumentReviewController::class, 'update'])->name('documents.confirm');
+            });
+
+            Route::can('reopen', 'document')->group(function (): void {
+                Route::get('/documents/{document}/reopen', [DocumentReopenController::class, 'create'])->name('documents.reopen');
+                Route::post('/documents/{document}/reopen', [DocumentReopenController::class, 'store'])->name('documents.reopen.store');
             });
 
             Route::get('/documents/{document}/download', DocumentDownloadController::class)

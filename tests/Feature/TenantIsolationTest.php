@@ -154,6 +154,17 @@ describe('another household\'s documents', function (): void {
             ->and(Obligation::count())->toBe(0);
     });
 
+    it('cannot reopen them, through their URL or ours', function (): void {
+        $this->theirDocument->forceFill(['status' => DocumentStatus::Confirmed])->save();
+
+        $this->get(route('households.documents.reopen', [$this->theirs, $this->theirDocument]))->assertNotFound();
+        $this->get(route('households.documents.reopen', [$this->ours, $this->theirDocument]))->assertNotFound();
+        $this->post(route('households.documents.reopen.store', [$this->theirs, $this->theirDocument]))->assertNotFound();
+        $this->post(route('households.documents.reopen.store', [$this->ours, $this->theirDocument]))->assertNotFound();
+
+        expect($this->theirDocument->refresh()->status)->toBe(DocumentStatus::Confirmed);
+    });
+
     it('writes nothing to the activity log when access is refused', function (): void {
         $before = ActivityLog::count();
         $this->theirDocument->forceFill(['status' => DocumentStatus::Failed, 'failure_reason' => ReadFailure::ProcessingError])->save();
@@ -233,6 +244,8 @@ it('covers every route that takes a household', function (): void {
         'households.documents.retry',
         'households.documents.review',
         'households.documents.confirm',
+        'households.documents.reopen',
+        'households.documents.reopen.store',
         'households.obligations.index',
         'households.obligations.done',
         'households.obligations.dismiss',

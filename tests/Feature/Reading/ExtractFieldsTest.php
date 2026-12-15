@@ -15,7 +15,6 @@ use Letterbridge\Domain\Document\DocumentStatus;
 use Letterbridge\Domain\Document\ReadFailure;
 use Letterbridge\Domain\Extraction\Confidence;
 use Letterbridge\Domain\Extraction\FieldName;
-use Letterbridge\Domain\Extraction\ReviewStatus;
 
 /**
  * @return array<string, string>
@@ -49,8 +48,7 @@ it('stores encrypted proposals with their sources and moves the document on to r
         ]);
 
     $amount = $document->extraction?->fields->firstWhere('field', FieldName::Amount);
-    expect($amount?->status)->toBe(ReviewStatus::Proposed)
-        ->and($amount?->confidence)->toBe(Confidence::High)
+    expect($amount?->confidence)->toBe(Confidence::High)
         ->and(substr(BILL_TEXT, (int) $amount?->source_start, (int) $amount?->source_end - (int) $amount?->source_start))->toBe('$87.12')
         ->and(DB::table('extracted_fields')->pluck('encrypted_value')->implode(' '))->not->toContain('87.12')->not->toContain('SPC-4821');
 });

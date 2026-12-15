@@ -8,17 +8,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 use Letterbridge\Domain\Extraction\Confidence;
 use Letterbridge\Domain\Extraction\FieldName;
-use Letterbridge\Domain\Extraction\ReviewStatus;
 use Letterbridge\Domain\Extraction\SourceSpan;
 
 /**
- * One proposed field and what the Helper did with it. The value and the
- * correction are encrypted with the document's file key and never decrypted
- * automatically: code that needs them calls DocumentVault::decryptText()
- * with valuePurpose() or correctionPurpose(), after authorization.
+ * One field the software proposed. What Helpers did with it is in
+ * FieldReview, one row per round. The value is encrypted with the
+ * document's file key and never decrypted automatically: code that needs it
+ * calls DocumentVault::decryptText() with valuePurpose(), after authorization.
  *
  * @property int $id
  * @property int $extraction_id
@@ -28,24 +26,15 @@ use Letterbridge\Domain\Extraction\SourceSpan;
  * @property int|null $source_page
  * @property int|null $source_start
  * @property int|null $source_end
- * @property ReviewStatus $status
- * @property string|null $encrypted_correction
- * @property int|null $reviewed_by
- * @property Carbon|null $reviewed_at
  * @property-read Extraction $extraction
  */
-#[Fillable(['extraction_id', 'field', 'encrypted_value', 'confidence', 'source_page', 'source_start', 'source_end', 'status', 'encrypted_correction', 'reviewed_by', 'reviewed_at'])]
-#[Hidden(['encrypted_value', 'encrypted_correction'])]
+#[Fillable(['extraction_id', 'field', 'encrypted_value', 'confidence', 'source_page', 'source_start', 'source_end'])]
+#[Hidden(['encrypted_value'])]
 final class ExtractedField extends Model
 {
     public static function valuePurpose(FieldName $field): string
     {
         return 'field:'.$field->value;
-    }
-
-    public static function correctionPurpose(FieldName $field): string
-    {
-        return 'correction:'.$field->value;
     }
 
     /**
@@ -73,11 +62,9 @@ final class ExtractedField extends Model
         return [
             'field' => FieldName::class,
             'confidence' => Confidence::class,
-            'status' => ReviewStatus::class,
             'source_page' => 'integer',
             'source_start' => 'integer',
             'source_end' => 'integer',
-            'reviewed_at' => 'datetime',
         ];
     }
 }

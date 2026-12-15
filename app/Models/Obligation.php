@@ -20,6 +20,7 @@ use Letterbridge\Domain\Obligation\ObligationStatus;
  * @property string $id
  * @property string $household_id
  * @property string $document_id
+ * @property int $review_id
  * @property int|null $counterparty_id
  * @property DocumentType $document_type
  * @property Carbon|null $due_at
@@ -32,8 +33,9 @@ use Letterbridge\Domain\Obligation\ObligationStatus;
  * @property-read Household $household
  * @property-read Document $document
  * @property-read Counterparty|null $counterparty
+ * @property-read Review $review
  */
-#[Fillable(['household_id', 'document_id', 'counterparty_id', 'document_type', 'due_at', 'amount_cents', 'account_last4', 'status', 'confirmed_by'])]
+#[Fillable(['household_id', 'document_id', 'review_id', 'counterparty_id', 'document_type', 'due_at', 'amount_cents', 'account_last4', 'status', 'confirmed_by'])]
 final class Obligation extends Model
 {
     /** @use HasFactory<ObligationFactory> */
@@ -53,6 +55,14 @@ final class Obligation extends Model
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class);
+    }
+
+    /**
+     * @return BelongsTo<Review, $this>
+     */
+    public function review(): BelongsTo
+    {
+        return $this->belongsTo(Review::class);
     }
 
     /**

@@ -48,6 +48,22 @@ final class DocumentPolicy
         return $role->canReviewLetters() ? Response::allow() : Response::deny();
     }
 
+    /**
+     * Sending a confirmed letter back to review is for Helpers (members get
+     * 403, outsiders 404). The page itself sends anyone back to the document
+     * when it is not confirmed.
+     */
+    public function reopen(User $user, Document $document): Response
+    {
+        $role = $document->household->memberFor($user)?->role;
+
+        if ($role === null) {
+            return Response::denyAsNotFound();
+        }
+
+        return $role->canReopenLetters() ? Response::allow() : Response::deny();
+    }
+
     public function download(User $user, Document $document): Response
     {
         return $document->household->hasMember($user) ? Response::allow() : Response::denyAsNotFound();

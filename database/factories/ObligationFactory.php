@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\Document;
 use App\Models\Household;
 use App\Models\Obligation;
+use App\Models\Review;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Letterbridge\Domain\Document\DocumentStatus;
 use Letterbridge\Domain\Extraction\DocumentType;
@@ -29,6 +30,11 @@ final class ObligationFactory extends Factory
             'document_id' => fn (array $attributes) => Document::factory()->create([
                 'household_id' => $attributes['household_id'],
                 'status' => DocumentStatus::Confirmed,
+            ])->id,
+            'review_id' => fn (array $attributes) => Review::query()->create([
+                'document_id' => $attributes['document_id'],
+                'round' => Review::query()->where('document_id', $attributes['document_id'])->max('round') + 1,
+                'confirmed_at' => now(),
             ])->id,
             'document_type' => DocumentType::Bill,
             'due_at' => now()->addDays(fake()->numberBetween(1, 60))->endOfDay(),

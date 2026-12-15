@@ -60,6 +60,12 @@
         @endcan
     @endif
 
+    @if ($document->status === Letterbridge\Domain\Document\DocumentStatus::Confirmed)
+        @can('reopen', $document)
+            <p><a href="{{ route('households.documents.reopen', [$household, $document]) }}">{{ __('Something wrong? Reopen for review') }}</a></p>
+        @endcan
+    @endif
+
     @if ($document->status->canRetry($document->failure_reason))
         @can('retry', $document)
             <form method="POST" action="{{ route('households.documents.retry', [$household, $document]) }}">

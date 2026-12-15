@@ -16,8 +16,34 @@ function rgbAt(GdImage $image, int $x, int $y): array
     return [($colour >> 16) & 0xFF, ($colour >> 8) & 0xFF, $colour & 0xFF];
 }
 
+/**
+ * Writes a JPEG to a temporary file, red on the left half and blue on the
+ * right, with an EXIF Orientation tag. Generated during the test so no large
+ * file is committed. The tag is a minimal EXIF block (one TIFF entry)
+ * inserted straight after the JPEG's start-of-image marker.
+ */
+function sidewaysJpeg(int $width, int $height, int $orientation): string
+{
+    $image = imagecreatetruecolor($width, $height);
+    imagefilledrectangle($image, 0, 0, intdiv($width, 2) - 1, $height - 1, (int) imagecolorallocate($image, 220, 30, 30));
+    imagefilledrectangle($image, intdiv($width, 2), 0, $width - 1, $height - 1, (int) imagecolorallocate($image, 30, 30, 220));
+
+    ob_start();
+    imagejpeg($image, null, 90);
+    $jpeg = (string) ob_get_clean();
+
+    // Little-endian TIFF header, then one IFD entry: tag 0x0112 (Orientation), type SHORT, count 1.
+    $tiff = "II\x2A\x00".pack('V', 8).pack('v', 1).pack('vvVv', 0x0112, 3, 1, $orientation)."\x00\x00".pack('V', 0);
+    $exif = "Exif\x00\x00".$tiff;
+
+    $path = (string) tempnam(sys_get_temp_dir(), 'lb-test-jpeg-');
+    file_put_contents($path, substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2));
+
+    return $path;
+}
+
 beforeEach(function (): void {
-    $this->sanitizer = new ImageSanitizer(maxPixels: 50_000_000);
+    $this->sanitizer = new ImageSanitizer(maxPixels: 50_000_000, maxLongEdge: 3_300);
     $this->outputs = [];
 });
 
@@ -79,5 +105,36 @@ it('rejects a file that only claims to be an image', function (): void {
 })->throws(UnreadableImage::class);
 
 it('rejects images with more pixels than allowed before decoding them', function (): void {
-    (new ImageSanitizer(maxPixels: 799))->sanitize(fixture('rotated-with-gps.jpg'), FileType::Jpeg);
+    (new ImageSanitizer(maxPixels: 799, maxLongEdge: 3_300))->sanitize(fixture('rotated-with-gps.jpg'), FileType::Jpeg);
 })->throws(UnreadableImage::class, 'too many pixels');
+
+it('scales a large sideways phone photo down to 3,300 pixels on its long edge and turns it upright', function (): void {
+    // 24 megapixels stored sideways, as many phones save portrait photos.
+    $this->outputs[] = $original = sidewaysJpeg(6000, 4000, orientation: 6);
+    expect(exif_read_data($original))->toHaveKey('Orientation');
+
+    $this->outputs[] = $clean = $this->sanitizer->sanitize($original, FileType::Jpeg);
+
+    $image = imagecreatefromjpeg($clean);
+    [$redTop] = rgbAt($image, 1100, 100);
+    [, , $blueBottom] = rgbAt($image, 1100, 3200);
+
+    // Scaled from 6000 × 4000 to 3300 × 2200, then turned upright to 2200 × 3300 with red on top.
+    expect(imagesx($image))->toBe(2200)
+        ->and(imagesy($image))->toBe(3300)
+        ->and($redTop)->toBeGreaterThan(150)
+        ->and($blueBottom)->toBeGreaterThan(150);
+});
+
+it('scales large PNGs down too, keeping their proportions', function (): void {
+    $png = imagecreatetruecolor(4000, 1000);
+    $this->outputs[] = $original = (string) tempnam(sys_get_temp_dir(), 'lb-test-png-');
+    imagepng($png, $original);
+
+    $this->outputs[] = $clean = $this->sanitizer->sanitize($original, FileType::Png);
+
+    [$width, $height] = (array) getimagesize($clean);
+
+    expect($width)->toBe(3300)
+        ->and($height)->toBe(825);
+});

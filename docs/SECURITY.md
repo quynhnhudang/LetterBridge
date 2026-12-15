@@ -43,6 +43,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - The type is detected from the file's content with finfo (PDF, JPEG, PNG). Extensions and browser Content-Type headers are ignored.
 - 10 MB limit in validation; PHP's own limits in Sail are 11 MB per file and 12 MB per request.
 - Images over 50 megapixels are refused before decoding, so a small file cannot exhaust memory.
+- Images are scaled down to at most 3,300 pixels on their longer side before rotating, so the rotated copy is small ([ADR 0004](adr/0004-scale-down-stored-images.md)). PHP's `memory_limit` is 384M in Sail.
 - Photos are re-encoded with GD, which removes GPS, camera and every other metadata block, after the EXIF rotation is applied.
 - Duplicate detection by SHA-256 within a household, backed by a unique index.
 
@@ -69,7 +70,9 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 | No master-key rotation | A leaked vault key means re-encrypting everything by hand | Re-wrap file keys under a new key (the `v1:` prefix allows versioning). See Later in PROGRESS.md. |
 | Damage in the middle of a file is found during streaming | Chunks before the damage have already been sent, then the download stops with an error. Wrong or swapped keys and damaged headers are caught before streaming starts. | Accept: earlier chunks are still authentic. |
 | Raw `DB::table('activity_log')` queries can change the log | Developer error could rewrite history | MySQL trigger refusing UPDATE and DELETE (Later) |
-| Cleaned images exist briefly as plaintext in the system temp folder | A process on the same machine could read them during upload | Deleted in a `finally` block straight after encryption. PHP's own upload temp file is removed at the end of the request. |
+| Cleaned images exist briefly as plaintext in the system temp folder | A process on the same machine could read them during upload | Deleted in a `finally` block straight after encryption. PHP's own upload temp file is removed at the end of the request. If the process is killed (for example for running out of memory), `finally` does not run and the file stays until the temp folder is cleaned. |
+| Image decoding memory is outside `memory_limit` in Sail | GD here uses the system libgd, so its memory is neither limited nor reported by PHP. Measured peak for one upload: up to 277 MB at the 50 MP cap. Many uploads at once could exhaust the container's memory. | Scale down before rotating (ADR 0004), the 50 MP cap, and 30 uploads per user per hour. Size hosting for about 300 MB per upload request. |
+| Stored images are scaled down to 3,300 pixels | The original resolution is not kept | Accepted: about 300 DPI on a letter page is enough for OCR (ADR 0004). |
 | PDF metadata (author, creator) is kept | PDFs may reveal who made them | Later |
 | SHA-256 of each upload is stored in plain text | Someone with the database could confirm whether a *known* file was uploaded | Accept for now. A keyed hash (HMAC) would close it. |
 | `APP_KEY` protects file names and signed links | A leaked `APP_KEY` exposes file names and allows forged links | Standard Laravel practice. Rotate with `APP_PREVIOUS_KEYS`. |

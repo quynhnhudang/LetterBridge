@@ -17,8 +17,13 @@ return [
         'max_kilobytes' => 10_240,
 
         // Decoding an image needs about 4 bytes per pixel, so very large images
-        // are refused before decoding. 50 megapixels is above any normal phone photo.
+        // are refused before decoding. 50 megapixels covers 48 MP phone photos.
         'max_image_pixels' => 50_000_000,
+
+        // Stored images are scaled down so their longer side is at most this
+        // many pixels: about 300 DPI on an 11-inch page, which is what OCR
+        // needs. See docs/adr/0004-scale-down-stored-images.md.
+        'max_long_edge_pixels' => 3_300,
     ],
 
 ];

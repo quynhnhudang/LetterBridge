@@ -9,7 +9,7 @@
 - `src/Domain` (`Letterbridge\Domain`): `Language`, `HouseholdRole`, `DocumentStatus`, `MembershipRules`, and an architecture test that keeps the domain free of Laravel.
 - Accounts with Fortify and our own Blade views: registration with an interface language, email verification, password reset, and login throttling.
 - Households: create one, invite by email with a signed link that expires after 7 days and works once, accept, and change roles, languages and time zones. Only Helpers can manage people, and a household can never lose its last Helper.
-- Encrypted documents: upload a PDF, JPEG or PNG (checked by content, 10 MB maximum). Photos are re-encoded to remove metadata and turned upright. Duplicates are refused by SHA-256. Files are stored with envelope encryption (libsodium) and downloaded through an authorized streaming route.
+- Encrypted documents: upload a PDF, JPEG or PNG (checked by content, 10 MB maximum). Photos are re-encoded to remove metadata, scaled down to 3,300 pixels on the long edge, and turned upright. Duplicates are refused by SHA-256. Files are stored with envelope encryption (libsodium) and downloaded through an authorized streaming route.
 - Append-only activity log for household creation, membership changes, uploads and downloads.
 - Tests: domain, vault, image cleaning, authentication, households, invitations, uploads, downloads, activity log, cross-household isolation for every household route, and one end-to-end family journey.
 
@@ -44,6 +44,7 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 | Tailwind and Bunny Fonts removed | The brief asks for minimal CSS, and fonts from a third party leak visits | `package.json` |
 | Uploads use the `FileType` enum, not `DocumentType` | `DocumentType` is reserved for the kind of letter (bill, insurance…) | `app/Uploads/FileType.php` |
 | CI installs PHP with `shivammathur/setup-php`, pinned to the commit of release 2.40.0 | Prebuilt PHP and extensions install in seconds. Pinning to a commit SHA means a moved or replaced `v2` tag cannot change what runs in CI. Update the SHA deliberately when upgrading. | `.github/workflows/ci.yml` |
+| Scale stored images to 3,300 pixels on the long edge, before rotating | Cleaning a 48 MP photo peaked at 425 MB; now 273 MB. About 300 DPI on a letter page is enough for OCR. | [ADR 0004](adr/0004-scale-down-stored-images.md) |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

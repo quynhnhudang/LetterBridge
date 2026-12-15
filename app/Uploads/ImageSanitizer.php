@@ -15,6 +15,10 @@ use Illuminate\Container\Attributes\Config;
  * Phones also store photos sideways and add an EXIF "Orientation" tag telling
  * viewers to rotate them. Stripping the tag without rotating the pixels would
  * leave letters sideways for OCR, so we rotate first.
+ *
+ * Large photos are scaled down before rotating (ADR 0004). Every GD image
+ * holds about 4 bytes per pixel, and rotating makes a second copy, so
+ * rotating the small image instead of the full-size one keeps memory low.
  */
 final readonly class ImageSanitizer
 {
@@ -24,11 +28,15 @@ final readonly class ImageSanitizer
 
     public function __construct(
         #[Config('letterbridge.uploads.max_image_pixels')] private int $maxPixels,
+        #[Config('letterbridge.uploads.max_long_edge_pixels')] private int $maxLongEdge,
     ) {}
 
     /**
      * Writes a cleaned copy to a new temporary file and returns its path.
      * The caller must delete that file.
+     *
+     * Order matters for memory: check the size in the header, decode, scale
+     * down, then rotate.
      *
      * @throws UnreadableImage
      */
@@ -56,6 +64,9 @@ final readonly class ImageSanitizer
             throw UnreadableImage::corrupt();
         }
 
+        // Replacing $image frees the full-size copy as soon as the smaller one exists.
+        $image = $this->scaleDown($image);
+
         if ($type === FileType::Jpeg) {
             $image = $this->applyOrientation($image, $this->orientation($path));
         }
@@ -73,6 +84,34 @@ final readonly class ImageSanitizer
         }
 
         return $output;
+    }
+
+    /**
+     * Shrinks the image so its longer side is at most $maxLongEdge pixels,
+     * keeping the proportions. Smaller images are returned unchanged.
+     */
+    private function scaleDown(GdImage $image): GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $longEdge = max($width, $height);
+
+        if ($longEdge <= $this->maxLongEdge) {
+            return $image;
+        }
+
+        $ratio = $this->maxLongEdge / $longEdge;
+        $scaled = imagescale(
+            $image,
+            max(1, (int) round($width * $ratio)),
+            max(1, (int) round($height * $ratio)),
+        );
+
+        if ($scaled === false) {
+            throw UnreadableImage::corrupt();
+        }
+
+        return $scaled;
     }
 
     private function writePng(GdImage $image, string $output): bool

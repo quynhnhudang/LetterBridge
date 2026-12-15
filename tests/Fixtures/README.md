@@ -50,6 +50,9 @@ Spanish. The photos are drawn with DejaVu Sans, which covers Vietnamese, and
 are read with OCR. The letters were written alongside the extraction rules,
 so they show that the rules work, not how well they do on real mail.
 
+The demo seeder (`database/seeders/DemoSeeder.php`) uploads six of these
+letters to its demo household, so keep them when cleaning up fixtures.
+
 ## Drawn during tests
 
 `tests/Feature/Reading/RealToolsTest.php` draws its OCR test pages with GD and

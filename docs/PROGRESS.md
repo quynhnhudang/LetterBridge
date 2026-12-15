@@ -19,9 +19,23 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 
 ## Known issues
 
-- Docker has not been run from the author's workspace: the Sail build, the in-container tool check, and the README's fresh-clone steps need confirming on a real machine.
 - Vietnamese and Spanish interface translations do not exist yet. All interface text goes through `__()`, so pages show in English until `lang/vi.json` and `lang/es.json` are added (with review notes in `lang/README.md`).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
+
+### Remediation plan (found in the Phase 1 review, not fixed yet)
+
+| Severity | Issue | Suggested fix |
+| --- | --- | --- |
+| Important | Form errors are not tied to their fields: inputs have no `aria-describedby` pointing at the error and no `aria-invalid`, so screen readers do not connect them | Add both to every input that has an `<x-field-error>`, and hints to `aria-describedby` too |
+| Minor | `<html lang>` follows the user's locale, but every page is in English until translations exist, so screen readers read English with a Vietnamese or Spanish voice | Fixed by the translations (Phase 3), or set `lang` to the language the page is actually in |
+| Minor | `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` bypass the append-only builder, as raw `DB::table()` queries do. A trigger would not stop `TRUNCATE` | See Later: trigger plus database privileges |
+| Minor | When a query fails, Laravel's `QueryException` message includes the query's values, and unhandled exceptions are logged, so an email address could reach `storage/logs` | Decide how to report database errors without their bindings |
+| Minor | `package.json` has no `name`, so `sail npm install` rewrites `package-lock.json`'s name to `html` (the container's folder) | Add `"name": "letterbridge"` to `package.json` |
+| Minor | `TenantIsolationTest`'s guard compares a hand-kept list of route names, so it cannot prove each listed route really has an isolation test | Accept, or check each route against a data set of requests |
+| Optional | Removing a member happens on one click, with no confirmation step | Add a confirmation page or a confirm checkbox |
+| Optional | The repeated "Edit" links on the household page do not say whose row they edit, for screen readers | Add the member's name as visually hidden text |
+| Optional | A failed decryption shows Laravel's generic 500 page | A plain-language error page for downloads |
+| Optional | Accepting an invitation when already in a household (only reachable by a double submit or a race) shows a bare 403 page, while the invitation page itself explains it with a 409 | Show the same explanation on both |
 
 ## Decisions
 
@@ -53,9 +67,14 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 - Profile and password changes, and letting members change their own language and time zone.
 - Revoking and resending invitations.
 - Vault master-key rotation (re-wrap file keys under a new key; the `v1:` prefix leaves room for this).
-- A MySQL trigger that refuses UPDATE and DELETE on `activity_log`, closing the raw-query gap.
+- A MySQL trigger that refuses UPDATE and DELETE on `activity_log`, closing the raw-query gap. Triggers do not fire for `TRUNCATE`, so the application's database user would also need to lose the `DROP` privilege (which `TRUNCATE` requires).
 - An activity page for Helpers.
 - Removing PDF metadata (author, creator) on upload.
 - Deleting documents by destroying their wrapped key ("crypto-shredding").
 - Several households per user, with a household switcher.
 - Vietnamese and Spanish interface translations.
+
+### Phase 3
+
+- **R5:** the invitation email is sent during the request, after the invitation is saved. If the mail server fails, the person sees an error although the invitation exists. Queue the mail (the database queue arrives in Phase 2) so a failure is retried instead.
+- **R6:** there are no `lang/` files, so "Vietnamese" and "Spanish" pages and emails are in English. Add `lang/vi.json` and `lang/es.json`, reviewed by a native speaker.

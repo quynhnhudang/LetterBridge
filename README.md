@@ -48,6 +48,11 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/app" -w /app \
 Then open <http://localhost>. Emails (verification links and invitations)
 appear in Mailpit at <http://localhost:8025>.
 
+If step 3 says a port is already in use (often port 80, taken by a local web
+server, or 3306, taken by a local MySQL), choose another one in `.env`, for
+example `APP_PORT=8080` or `FORWARD_DB_PORT=3307`, run step 3 again, and open
+<http://localhost:8080>.
+
 Check that the text-extraction tools are present (used from Phase 2):
 
 ```sh

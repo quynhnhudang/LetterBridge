@@ -56,7 +56,8 @@ final class StoreInvitationRequest extends FormRequest
                     $validator->errors()->add('email', __('This person is already in the household.'));
                 }
 
-                if (HouseholdInvitation::query()->pending()->whereBelongsTo($household)->where('email', $email)->exists()) {
+                // An invitation whose email could not be sent does not count, so the Helper can try again.
+                if (HouseholdInvitation::query()->pending()->whereNull('email_failed_at')->whereBelongsTo($household)->where('email', $email)->exists()) {
                     $validator->errors()->add('email', __('This person already has an invitation that has not expired.'));
                 }
             },

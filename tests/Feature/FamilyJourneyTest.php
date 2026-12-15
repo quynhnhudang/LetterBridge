@@ -63,7 +63,7 @@ it('takes a family from sign-up to a downloaded, encrypted letter', function ():
     ])->assertRedirect(route('households.show', $household));
 
     $invitationLink = null;
-    Mail::assertSent(HouseholdInvitationMail::class, function (HouseholdInvitationMail $mail) use (&$invitationLink): bool {
+    Mail::assertQueued(HouseholdInvitationMail::class, function (HouseholdInvitationMail $mail) use (&$invitationLink): bool {
         $invitationLink = $mail->invitation->signedUrl();
 
         return $mail->hasTo('parent@example.test');

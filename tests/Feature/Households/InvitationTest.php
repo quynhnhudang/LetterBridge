@@ -9,6 +9,10 @@ use App\Models\Household;
 use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMember;
 use App\Models\User;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Mail\SendQueuedMailable;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Letterbridge\Domain\Household\HouseholdRole;
 use Letterbridge\Domain\Language;
@@ -36,7 +40,8 @@ describe('sending', function (): void {
             ->and($invitation->invited_by)->toBe($helper->id)
             ->and($invitation->expires_at->between(now()->addDays(7)->subMinute(), now()->addDays(7)))->toBeTrue();
 
-        Mail::assertSent(HouseholdInvitationMail::class, fn (HouseholdInvitationMail $mail): bool => $mail->hasTo('new.person@example.test') && $mail->locale === 'vi');
+        Mail::assertQueued(HouseholdInvitationMail::class, fn (HouseholdInvitationMail $mail): bool => $mail->hasTo('new.person@example.test') && $mail->locale === 'vi');
+        Mail::assertNothingSent();
     });
 
     it('does not let a Member invite anyone', function (): void {
@@ -52,7 +57,7 @@ describe('sending', function (): void {
             ->assertForbidden();
 
         expect(HouseholdInvitation::count())->toBe(0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     });
 
     it('refuses to invite someone already in the household', function (): void {
@@ -130,6 +135,57 @@ describe('sending', function (): void {
             'language' => 'en',
             'timezone' => 'UTC',
         ])->assertTooManyRequests();
+    });
+
+    it('allows a new invitation when the email for the old one could not be sent', function (): void {
+        [$household, $helper] = householdWith(HouseholdRole::Helper);
+        HouseholdInvitation::factory()->for($household)->create(['email' => 'bounced@example.test', 'email_failed_at' => now()]);
+
+        $this->actingAs($helper)
+            ->post(route('households.invitations.store', $household), [
+                'email' => 'bounced@example.test',
+                'role' => 'member',
+                'language' => 'en',
+                'timezone' => 'UTC',
+            ])
+            ->assertSessionHasNoErrors();
+
+        expect(HouseholdInvitation::count())->toBe(2);
+        Mail::assertQueued(HouseholdInvitationMail::class);
+    });
+
+    it('marks the invitation when its email fails for good, and logs no address', function (): void {
+        $invitation = HouseholdInvitation::factory()->create(['email' => 'unreachable@example.test']);
+        $logged = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logged): void {
+            $logged[] = $event->message.' '.json_encode($event->context);
+        });
+
+        (new HouseholdInvitationMail($invitation))->failed(new RuntimeException('Connection refused by unreachable@example.test'));
+
+        expect($invitation->refresh()->email_failed_at)->not->toBeNull()
+            ->and($logged)->toHaveCount(1)
+            ->and($logged[0])->toContain('Sending an invitation email failed.')
+            ->and($logged[0])->toContain($invitation->id)
+            ->and($logged[0])->not->toContain('unreachable@example.test');
+    });
+
+    it('tells the Helper when an invitation email could not be sent', function (): void {
+        [$household, $helper] = householdWith(HouseholdRole::Helper);
+        HouseholdInvitation::factory()->for($household)->create(['email' => 'bounced@example.test', 'email_failed_at' => now()]);
+        HouseholdInvitation::factory()->for($household)->create(['email' => 'fine@example.test']);
+
+        $this->actingAs($helper)->get(route('households.show', $household))->assertOk()
+            ->assertSeeInOrder(['bounced@example.test', 'Email couldn&#039;t be sent. Check the address and invite them again.', 'fine@example.test', 'expires'], false);
+    });
+
+    it('is retried from the queue: three tries, waiting longer each time', function (): void {
+        $mail = new HouseholdInvitationMail(HouseholdInvitation::factory()->create());
+        $job = new SendQueuedMailable($mail);
+
+        expect($mail)->toBeInstanceOf(ShouldQueue::class)
+            ->and($job->tries)->toBe(3)
+            ->and($job->backoff())->toBe([60, 300]);
     });
 
     it('puts the signed link and household name in the email', function (): void {

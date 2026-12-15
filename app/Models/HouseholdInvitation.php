@@ -26,6 +26,7 @@ use Letterbridge\Domain\Language;
  * @property int $invited_by
  * @property Carbon $expires_at
  * @property Carbon|null $accepted_at
+ * @property Carbon|null $email_failed_at
  * @property-read Household $household
  * @property-read User $inviter
  */
@@ -90,6 +91,7 @@ final class HouseholdInvitation extends Model
             'language' => Language::class,
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
+            'email_failed_at' => 'datetime',
         ];
     }
 }

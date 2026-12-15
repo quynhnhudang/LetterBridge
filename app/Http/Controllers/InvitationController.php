@@ -36,13 +36,14 @@ final class InvitationController extends Controller
             return $invitation;
         });
 
-        // Written in the invitee's language, since that is who reads it.
+        // Written in the invitee's language, since that is who reads it. The
+        // mail is queued: a failure is retried, and marked on the invitation.
         Mail::to($invitation->email)
             ->locale($invitation->language->value)
             ->send(new HouseholdInvitationMail($invitation));
 
         return redirect()
             ->route('households.show', $household)
-            ->with('status', __('Invitation sent to :email.', ['email' => $invitation->email]));
+            ->with('status', __('Sending an invitation to :email.', ['email' => $invitation->email]));
     }
 }

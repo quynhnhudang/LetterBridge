@@ -70,7 +70,11 @@
                 @foreach ($invitations as $invitation)
                     <li>
                         {{ $invitation->email }} · {{ __($invitation->role->name) }}
-                        <span class="muted">· {{ __('expires :date', ['date' => $invitation->expires_at->timezone($household->timezone)->toFormattedDateString()]) }}</span>
+                        @if ($invitation->email_failed_at)
+                            <span class="field-error">· {{ __('Email couldn\'t be sent. Check the address and invite them again.') }}</span>
+                        @else
+                            <span class="muted">· {{ __('expires :date', ['date' => $invitation->expires_at->timezone($household->timezone)->toFormattedDateString()]) }}</span>
+                        @endif
                     </li>
                 @endforeach
             </ul>

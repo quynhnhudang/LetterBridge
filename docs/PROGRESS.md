@@ -41,10 +41,11 @@
 ### Phase 3A: Fixing reviews, invitations and languages (in progress)
 
 - Reopen for review: a Helper can send a confirmed letter back to "needs review". Its open deadline is dismissed (a done one stays done), the review page shows what was confirmed last time with the original finding underneath, and every round of review is kept ([ADR 0007](adr/0007-review-rounds.md)). Logged as `document.reopened`.
+- The invitation email is queued (R5): a mail server that is down means up to three tries (after 1 and 5 minutes), not an error page. If all three fail, the household page says "Email couldn't be sent" next to the invitation (D26), and the Helper can invite the same address again.
 
 ## Next
 
-Phase 3A continues: queuing the invitation email, then Vietnamese and Spanish translations. Then Phase 3B: reminders, the activity page for Helpers, plain-language summaries for Members, and the API.
+Phase 3A continues: Vietnamese and Spanish translations. Then Phase 3B: reminders, the activity page for Helpers, plain-language summaries for Members, and the API.
 
 ## Known issues
 
@@ -116,6 +117,7 @@ Phase 3A continues: queuing the invitation email, then Vietnamese and Spanish tr
 | A reopened letter's review page shows the last confirmed values, with the original finding as a hint (D14) | The Helper usually needs to fix one field, not redo them all | `LoadReview` |
 | Fields are compared with the software's proposal in every round | "Corrected" keeps one meaning: the software got it wrong | `ConfirmReview` |
 | Phase 3 is built in two parts, with a report after 3A (D11) | Smaller steps to review | This file |
+| A failed invitation email is marked on the invitation (`email_failed_at`) and does not block a new invitation to the same address (D26) | The Helper needs to see the email never arrived, and to be able to try again without waiting 7 days for it to expire | `HouseholdInvitationMail::failed()`, `StoreInvitationRequest` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later
@@ -125,7 +127,9 @@ Phase 3A continues: queuing the invitation email, then Vietnamese and Spanish tr
 - Revoking and resending invitations.
 - Vault master-key rotation (re-wrap file keys under a new key; the `v1:` prefix leaves room for this).
 - A MySQL trigger that refuses UPDATE and DELETE on `activity_log`, closing the raw-query gap. Triggers do not fire for `TRUNCATE`, so the application's database user would also need to lose the `DROP` privilege (which `TRUNCATE` requires).
-- An activity page for Helpers.
+- An activity page for Helpers (Phase 3B).
+- A retention policy for the activity log (D25): how long entries are kept, and how they are removed without breaking the append-only rule.
+- Pruning failed queue jobs on a schedule (`queue:prune-failed`), since a failed email's payload holds the recipient's address.
 - Removing PDF metadata (author, creator) on upload.
 - Deleting documents by destroying their wrapped key ("crypto-shredding").
 - Several households per user, with a household switcher.
@@ -133,5 +137,4 @@ Phase 3A continues: queuing the invitation email, then Vietnamese and Spanish tr
 
 ### Phase 3
 
-- **R5:** the invitation email is sent during the request, after the invitation is saved. If the mail server fails, the person sees an error although the invitation exists. Queue the mail (the queue worker runs in Sail since Phase 2A) so a failure is retried instead.
 - **R6:** there are no `lang/` files, so "Vietnamese" and "Spanish" pages and emails are in English. Add `lang/vi.json` and `lang/es.json`, reviewed by a native speaker.

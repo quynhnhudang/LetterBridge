@@ -77,7 +77,7 @@ describe('changing another household', function (): void {
         ])->assertNotFound();
 
         expect(HouseholdInvitation::count())->toBe(0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     });
 
     it('cannot change its members', function (): void {

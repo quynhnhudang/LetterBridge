@@ -20,14 +20,19 @@
 
 body { margin: 0; }
 
+/* On a phone, the person's menu moves to its own row when it does not fit beside the name. */
 .site-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
     padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--line);
 }
+
+.site-header form { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.site-header .link-button { margin: 0; }
 
 .brand { font-weight: 600; color: var(--text); text-decoration: none; }
 

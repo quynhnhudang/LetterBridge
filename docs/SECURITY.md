@@ -120,7 +120,7 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 - The API accepts tokens only: `sanctum.guard` is `[]`, so a browser session cannot call it, and no CSRF protection is needed there.
 - Each token has `obligations:read` and/or `obligations:write`, expires after 90 days, and can be revoked. Abilities are checked first, then the same policies as the web pages, with `scopeBindings()` on nested IDs. Outsiders get 404, and every API 404 has the same body as a missing record, so IDs cannot be probed. Tests cover each route.
 - Scope is deadlines and letter statuses only (D23): no letter text, field values, file names or uploads. A test checks the full list of API routes.
-- Creating and revoking tokens are logged with the abilities only, never the token's name or secret. Done and dismiss through the API are logged like web actions.
+- Creating and revoking tokens are logged with the abilities only, never the token's name or secret. Done and dismiss through the API are logged like web actions, marked `"via": "api"`, and the activity page says so.
 - 60 requests a minute per token. Expired tokens are deleted daily, a day after they expire.
 
 ### Abuse limits
@@ -130,7 +130,7 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 ### Logging
 - `activity_log` is append-only. Model events refuse update and delete, and a custom query builder refuses bulk changes.
 - Entries are written in the same transaction as the change they record.
-- Metadata holds only IDs, roles, MIME types and sizes, plus a member's language, time zone and reminder setting when their settings change. Tests check that email addresses and file names never reach it.
+- Metadata holds only IDs, roles, MIME types and sizes, plus a member's language, time zone and reminder setting when their settings change, and `"via": "api"` for actions taken with an API token. Tests check that email addresses and file names never reach it.
 - No document content, file names or extracted values are written to application logs.
 - The `document.read` activity entry holds only page, OCR-page and word counts; `document.read_failed` holds only the reason code; `document.extracted` holds how many fields were found and flagged; `document.confirmed` holds how many were corrected and the obligation ID; `obligation.done` and `obligation.dismissed` hold nothing beyond who and which.
 - When reading fails for good, the log gets only the document ID and the exception's class. Tests check that no page text reaches the log, on success or failure.
@@ -160,6 +160,5 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 | Counterparty names are matched exactly | A typo creates a second sender; two different senders with the same name share a row within a household | Accept; a household can only see its own senders |
 | Reminder emails show the household's name and a letter's type and due date | The mail provider, or someone reading the member's inbox, learns that the household has, say, a medical letter due on a given day | Kept to that minimum (D17); members who do not want emails can have them turned off |
 | A leaked token works until it expires or is revoked | Its holder can read the household's deadlines (sender, amount, last 4 of the account) and, with `obligations:write`, mark them done | 90-day expiry, read-only by default on the form, "last used" shown, revoking in one click. No IP restriction. |
-| Actions through the API are not marked as such in the activity log | A Helper cannot tell whether a deadline was marked done on the website or by a script | Accept for now; a `via` field could be added to the metadata |
 | Removing a member does not delete their tokens | The tokens can no longer reach any household (every route checks membership), but stay listed for that person until they expire | Accept; they are deleted after expiry |
 | Domain exceptions carry English messages that are translated with `__()` | If a message ever included data, it could leak into the interface | Messages are fixed strings with no data. |

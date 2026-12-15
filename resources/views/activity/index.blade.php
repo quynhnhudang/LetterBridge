@@ -12,6 +12,9 @@
                 <li>
                     <time datetime="{{ $entry->at->toIso8601String() }}" class="muted">{{ $entry->at->isoFormat('LLL') }}</time><br>
                     {{ $entry->sentence }}
+                    @if ($entry->viaApi)
+                        <span class="muted">({{ __('through the API') }})</span>
+                    @endif
                     @if ($entry->url)
                         <a href="{{ $entry->url }}">{{ $entry->linkText }}</a>
                     @endif

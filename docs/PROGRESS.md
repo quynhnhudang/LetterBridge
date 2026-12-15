@@ -53,6 +53,7 @@
 - Summaries for Members (D27): a confirmed letter's page starts with a short "In short" summary ("Sample Power Co. sent a bill. Pay $87.12 by January 15, 2027. It is still to do."), in the reader's household language. It is built only from the confirmed deadline and fixed sentences, with no AI and no letter text, and its 23 sentences are marked "machine" in Vietnamese and Spanish like every other string.
 - Activity page for Helpers (D25): `/households/{household}/activity` lists what happened, newest first, 50 entries a page, as one plain sentence each ("Linh uploaded a letter.") in the Helper's language, with the time in the household's time zone. It links to the letter, deadline or person when they still exist. It shows no IP addresses and none of the recorded values, and people who have left the household appear only as "someone who has left". Members get 403 and outsiders 404.
 - API (D22–D24): Laravel Sanctum, installed with `php artisan install:api`. Any member creates personal access tokens on the API tokens page (`obligations:read`, `obligations:write`), sees each once, and can revoke it; tokens expire after 90 days and are deleted a day later. `/api/v1` lists households, lists and shows deadlines, marks them done or (Helpers) dismissed, and shows a letter's status, under the same policies as the web pages. See [docs/API.md](API.md) and [ADR 0009](adr/0009-api-tokens.md).
+- Actions taken with an API token are marked `"via": "api"` in the activity log, and the activity page says "(through the API)", so a Helper can tell a script's action from a person's.
 
 ## Next
 
@@ -148,6 +149,7 @@ Phase 4, after the Phase 3B review. Its plan comes first, for approval.
 | Every API 404 is `{"message": "Not found."}` | Laravel's own message for a missing record names the model and ID, which differs from a denied record's, so outsiders could tell which IDs exist | `bootstrap/app.php` |
 | A new token is shown in the response that creates it, not flashed through the session | Sessions are stored in the database unencrypted | `ApiTokenController::store` |
 | The API returns the same deadline facts as the deadlines page (sender, amount, last 4 of the account) | D23 limits the API to deadlines; these are the deadline's own fields (D8), not letter text or extracted values | `ObligationResource` |
+| `ActivityLogger` adds `"via": "api"` whenever the request was authenticated with a token | Every API action is marked, including ones added later, without each caller having to remember | `ActivityLogger` |
 | 60 API requests a minute per token | Enough for scripts; one runaway script does not block a person's other tokens | `AppServiceProvider` |
 | `laravel/framework` kept at 13.46.0 when adding Sanctum | `install:api` also upgraded the framework to 13.47.0; only Sanctum was approved, so the lock file was restored and only Sanctum added | `composer.lock` |
 | Labels for letter types come from one place (`App\Translation\Labels`) | The review page, the deadlines page and the reminder email had to show the same words | `app/Translation/Labels.php` |

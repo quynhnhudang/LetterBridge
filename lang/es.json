@@ -267,5 +267,6 @@
     "Your tokens": "Sus tokens",
     "due :date": "vence el :date",
     "expires :date": "vence el :date",
-    "someone who has left": "alguien que ya no está en el hogar"
+    "someone who has left": "alguien que ya no está en el hogar",
+    "through the API": "a través de la API"
 }

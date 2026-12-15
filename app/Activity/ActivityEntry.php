@@ -16,5 +16,6 @@ final readonly class ActivityEntry
         public string $sentence,
         public ?string $url = null,
         public ?string $linkText = null,
+        public bool $viaApi = false,
     ) {}
 }

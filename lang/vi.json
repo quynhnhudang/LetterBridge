@@ -267,5 +267,6 @@
     "Your tokens": "Các mã của bạn",
     "due :date": "hạn :date",
     "expires :date": "hết hạn :date",
-    "someone who has left": "một người đã rời gia đình"
+    "someone who has left": "một người đã rời gia đình",
+    "through the API": "qua API"
 }

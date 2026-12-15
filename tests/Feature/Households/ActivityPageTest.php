@@ -133,6 +133,16 @@ it('names people who have left only as "someone who has left", without links', f
         ->not->toContain(route('households.members.edit', [$this->household, (string) $membership?->id]));
 });
 
+it('says which actions came through the API', function (): void {
+    logged($this->household, ActivityAction::ObligationDone, 'Obligation', 'by-script', $this->helper, ['via' => 'api'], '2027-01-15 16:31:00');
+    logged($this->household, ActivityAction::ObligationDismissed, 'Obligation', 'by-hand', $this->helper, at: '2027-01-15 16:30:00');
+
+    $page = (string) preg_replace('/\s+/', ' ', activityPage());
+
+    expect($page)->toContain('Linh Helper marked a deadline done. <span class="muted">(through the API)</span>')
+        ->and(substr_count($page, 'through the API'))->toBe(1);
+});
+
 it('never shows IP addresses or recorded values', function (): void {
     $document = Document::factory()->for($this->household)->create();
     logged($this->household, ActivityAction::DocumentUploaded, 'Document', $document->id, $this->helper, ['mime' => 'application/pdf', 'size_bytes' => 4_812_345]);

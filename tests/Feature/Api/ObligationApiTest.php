@@ -132,6 +132,23 @@ it('lets any member mark a deadline done, logged like on the web', function (): 
         ->and($entry->subject_id)->toBe($this->obligation->id);
 });
 
+it('marks actions taken through the API in the activity log, unlike the same action on the web', function (): void {
+    $other = Obligation::factory()->for($this->household)->create();
+
+    api('POST', route('api.households.obligations.dismiss', [$this->household, $this->obligation]), tokenFor($this->helper))->assertOk();
+    app('auth')->forgetGuards();
+    $this->flushHeaders()->actingAs($this->helper)->post(route('households.obligations.dismiss', [$this->household, $other]));
+
+    $metadata = fn (Obligation $obligation): mixed => ActivityLog::query()
+        ->where('action', ActivityAction::ObligationDismissed)
+        ->where('subject_id', $obligation->id)
+        ->sole()
+        ->metadata;
+
+    expect($metadata($this->obligation))->toBe(['via' => 'api'])
+        ->and($metadata($other))->toBeNull();
+});
+
 it('answers 409 when the deadline was already changed', function (): void {
     $this->obligation->update(['status' => ObligationStatus::Dismissed]);
 

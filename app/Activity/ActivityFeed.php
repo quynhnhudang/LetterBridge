@@ -14,8 +14,9 @@ use Letterbridge\Domain\Household\HouseholdRole;
  * Turns activity log rows into plain sentences for the activity page.
  *
  * Shows who did what, never the values involved: no metadata beyond a
- * role, no IP address, no letter content or file names. People who are no
- * longer in the household are "someone who has left", and links appear
+ * role and whether it came through the API, no IP address, no letter
+ * content or file names. People who are no longer in the household are
+ * "someone who has left", and links appear
  * only for things that still exist in this household.
  */
 final class ActivityFeed
@@ -60,6 +61,7 @@ final class ActivityFeed
                 sentence: $this->sentence($row, $actor, $member),
                 url: $url,
                 linkText: $linkText,
+                viaApi: ($row->metadata['via'] ?? null) === 'api',
             );
         })->values()->all();
     }

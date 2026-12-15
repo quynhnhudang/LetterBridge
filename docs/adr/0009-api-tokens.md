@@ -14,4 +14,4 @@ The Phase 3 plan (C7) adds an API so a household's deadlines can be used from ot
 ## Consequences
 - The token page shows the secret in the response that creates it (with `Cache-Control: no-store`), never through the session, which is stored unencrypted. Reloading that page asks to send the form again and would create a second token.
 - Tokens are stored as SHA-256 hashes; Sanctum checks them. A removed member's tokens keep working only for `GET /households`, which then returns nothing.
-- Actions through the API are logged like web actions, without saying they came through the API.
+- Actions through the API are logged like web actions, marked `"via": "api"`, so the activity page can say "(through the API)".

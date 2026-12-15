@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\ActivityLog;
 use App\Models\Document;
 use App\Models\Household;
 use Illuminate\Http\UploadedFile;
@@ -107,6 +108,45 @@ it('rejects an upload that is the same file as one already in the household', fu
 
     expect(Document::count())->toBe(1)
         ->and(glob($this->vaultDirectory.'/*') ?: [])->toHaveCount(1);
+});
+
+it('removes the encrypted file when saving the document row fails', function (): void {
+    [$household, $user] = householdWith();
+
+    // Fail inside the transaction, after the vault has already written the file.
+    ActivityLog::creating(fn (): never => throw new RuntimeException('Simulated database failure.'));
+
+    $this->actingAs($user)->withoutExceptionHandling();
+
+    expect(fn () => uploadTo($household, fixtureUpload('sample-letter.pdf')))
+        ->toThrow(RuntimeException::class, 'Simulated database failure.');
+
+    expect(Document::count())->toBe(0)
+        ->and(glob($this->vaultDirectory.'/*') ?: [])->toBeEmpty();
+});
+
+it('treats a duplicate that slips past the first check as a duplicate and removes its file', function (): void {
+    [$household, $user] = householdWith();
+    $competitor = null;
+
+    // Simulates two uploads of the same file at the same moment: just before
+    // this upload's row is inserted, another row with the same hash appears.
+    Document::creating(function (Document $document) use (&$competitor): void {
+        if ($competitor !== null) {
+            return;
+        }
+
+        $competitor = Document::factory()->for($document->household)->make();
+        $competitor->sha256 = $document->sha256;
+        $competitor->save();
+    });
+
+    $this->actingAs($user);
+    uploadTo($household, fixtureUpload('sample-letter.pdf'))
+        ->assertSessionHasErrors(['document' => __('This exact file has already been uploaded to your household.')]);
+
+    // Only the competing upload's file is left: this upload's file was removed.
+    expect(glob($this->vaultDirectory.'/*') ?: [])->toBe([$this->vaultDirectory.'/'.$competitor->vault_path]);
 });
 
 it('allows the same file in two different households', function (): void {

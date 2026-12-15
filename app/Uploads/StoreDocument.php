@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Letterbridge\Domain\Document\DocumentStatus;
 use LogicException;
+use Throwable;
 
 /**
  * Turns a validated upload into an encrypted, stored document:
@@ -83,12 +84,18 @@ final readonly class StoreDocument
                     'size_bytes' => $document->size_bytes,
                 ]);
             });
-        } catch (UniqueConstraintViolationException) {
-            // Two uploads of the same file at the same moment: the database's
-            // unique (household_id, sha256) index lets only one through.
+        } catch (Throwable $e) {
+            // The row was not saved, so nothing points at the encrypted file:
+            // remove it whatever went wrong, or it would stay on disk for ever.
             $this->vault->delete($entry);
 
-            throw DuplicateDocument::inHousehold();
+            // Two uploads of the same file at the same moment: the database's
+            // unique (household_id, sha256) index lets only one through.
+            if ($e instanceof UniqueConstraintViolationException) {
+                throw DuplicateDocument::inHousehold();
+            }
+
+            throw $e;
         }
 
         return $document;

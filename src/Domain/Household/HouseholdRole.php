@@ -16,4 +16,25 @@ enum HouseholdRole: string
     {
         return $this === self::Helper;
     }
+
+    /** Checking what was found in a letter and turning it into a deadline. */
+    public function canReviewLetters(): bool
+    {
+        return $this === self::Helper;
+    }
+
+    /**
+     * Anyone in the household can report a deadline as done (decision D7):
+     * whoever paid the bill should be able to say so.
+     */
+    public function canMarkObligationsDone(): bool
+    {
+        return true;
+    }
+
+    /** Dismissing hides a deadline from everyone, so only Helpers may (decision D7). */
+    public function canDismissObligations(): bool
+    {
+        return $this === self::Helper;
+    }
 }

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Uploads;
 
+use App\Activity\ActivityAction;
+use App\Activity\ActivityLogger;
 use App\Models\Document;
 use App\Models\Household;
 use App\Models\User;
 use App\Vault\DocumentVault;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Letterbridge\Domain\Document\DocumentStatus;
 use LogicException;
@@ -23,6 +26,7 @@ final readonly class StoreDocument
     public function __construct(
         private DocumentVault $vault,
         private ImageSanitizer $sanitizer,
+        private ActivityLogger $activity,
     ) {}
 
     /**
@@ -71,7 +75,14 @@ final readonly class StoreDocument
         $document->id = $documentId;
 
         try {
-            $document->save();
+            DB::transaction(function () use ($document): void {
+                $document->save();
+
+                $this->activity->record(ActivityAction::DocumentUploaded, $document->household_id, $document, [
+                    'mime' => $document->mime,
+                    'size_bytes' => $document->size_bytes,
+                ]);
+            });
         } catch (UniqueConstraintViolationException) {
             // Two uploads of the same file at the same moment: the database's
             // unique (household_id, sha256) index lets only one through.

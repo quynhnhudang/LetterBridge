@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Activity\ActivityAction;
+use App\Activity\ActivityLogger;
 use App\Http\Requests\StoreHouseholdRequest;
 use App\Models\Household;
 use App\Models\User;
@@ -21,10 +23,10 @@ final class HouseholdController extends Controller
         return view('households.create', ['timezones' => timezone_identifiers_list()]);
     }
 
-    public function store(StoreHouseholdRequest $request, #[CurrentUser] User $user): RedirectResponse
+    public function store(StoreHouseholdRequest $request, ActivityLogger $activity, #[CurrentUser] User $user): RedirectResponse
     {
         // Both rows or neither: a household without its first Helper could never be managed.
-        $household = DB::transaction(function () use ($request, $user): Household {
+        $household = DB::transaction(function () use ($request, $activity, $user): Household {
             $household = Household::create($request->validated());
 
             $household->members()->create([
@@ -33,6 +35,8 @@ final class HouseholdController extends Controller
                 'language' => $user->locale,
                 'timezone' => $household->timezone,
             ]);
+
+            $activity->record(ActivityAction::HouseholdCreated, $household->id, $household);
 
             return $household;
         });

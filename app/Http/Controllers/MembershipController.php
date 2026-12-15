@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Activity\ActivityAction;
+use App\Activity\ActivityLogger;
 use App\Http\Requests\UpdateMembershipRequest;
 use App\Models\Household;
 use App\Models\HouseholdMember;
@@ -32,15 +34,21 @@ final class MembershipController extends Controller
         ]);
     }
 
-    public function update(UpdateMembershipRequest $request, Household $household, HouseholdMember $member): RedirectResponse
+    public function update(UpdateMembershipRequest $request, Household $household, HouseholdMember $member, ActivityLogger $activity): RedirectResponse
     {
         $newRole = HouseholdRole::from($request->string('role')->toString());
 
         try {
-            DB::transaction(function () use ($request, $household, $member, $newRole): void {
+            DB::transaction(function () use ($request, $household, $member, $newRole, $activity): void {
                 MembershipRules::ensureCanChangeRole($member->role, $newRole, $this->lockedHelperCount($household));
 
                 $member->update($request->validated());
+
+                $activity->record(ActivityAction::MemberUpdated, $household->id, $member, [
+                    'role' => $member->role->value,
+                    'language' => $member->language->value,
+                    'timezone' => $member->timezone,
+                ]);
             });
         } catch (LastHelperRequired $e) {
             return back()->withErrors(['role' => __($e->getMessage())]);
@@ -51,13 +59,18 @@ final class MembershipController extends Controller
             ->with('status', __('Saved changes for :name.', ['name' => $member->user->name]));
     }
 
-    public function destroy(Household $household, HouseholdMember $member): RedirectResponse
+    public function destroy(Household $household, HouseholdMember $member, ActivityLogger $activity): RedirectResponse
     {
         try {
-            DB::transaction(function () use ($household, $member): void {
+            DB::transaction(function () use ($household, $member, $activity): void {
                 MembershipRules::ensureCanRemove($member->role, $this->lockedHelperCount($household));
 
                 $member->delete();
+
+                $activity->record(ActivityAction::MemberRemoved, $household->id, $member, [
+                    'user_id' => $member->user_id,
+                    'role' => $member->role->value,
+                ]);
             });
         } catch (LastHelperRequired $e) {
             return back()->withErrors(['member' => __($e->getMessage())]);

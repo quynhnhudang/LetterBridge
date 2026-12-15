@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Activity\ActivityAction;
+use App\Activity\ActivityLogger;
 use App\Models\HouseholdInvitation;
 use App\Models\HouseholdMember;
 use App\Models\User;
@@ -41,15 +43,15 @@ final class AcceptInvitationController extends Controller
         });
     }
 
-    public function store(HouseholdInvitation $invitation, #[CurrentUser] User $user): RedirectResponse
+    public function store(HouseholdInvitation $invitation, ActivityLogger $activity, #[CurrentUser] User $user): RedirectResponse
     {
-        return DB::transaction(function () use ($invitation, $user): RedirectResponse {
+        return DB::transaction(function () use ($invitation, $activity, $user): RedirectResponse {
             // Lock the row so two clicks at once cannot both use the invitation.
             $invitation = HouseholdInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
 
             abort_unless($this->stateFor($invitation, $user) === 'ready', 403);
 
-            HouseholdMember::create([
+            $member = HouseholdMember::create([
                 'household_id' => $invitation->household_id,
                 'user_id' => $user->id,
                 'role' => $invitation->role,
@@ -58,6 +60,11 @@ final class AcceptInvitationController extends Controller
             ]);
 
             $invitation->forceFill(['accepted_at' => now()])->save();
+
+            $activity->record(ActivityAction::MemberJoined, $invitation->household_id, $member, [
+                'role' => $member->role->value,
+                'invitation_id' => $invitation->id,
+            ]);
 
             return redirect()
                 ->route('households.show', $invitation->household_id)

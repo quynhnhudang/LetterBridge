@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Activity;
+
+enum ActivityAction: string
+{
+    case HouseholdCreated = 'household.created';
+    case MemberInvited = 'member.invited';
+    case MemberJoined = 'member.joined';
+    case MemberUpdated = 'member.updated';
+    case MemberRemoved = 'member.removed';
+    case DocumentUploaded = 'document.uploaded';
+    case DocumentDownloaded = 'document.downloaded';
+}

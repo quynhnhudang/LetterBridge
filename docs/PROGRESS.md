@@ -12,6 +12,7 @@
 - Encrypted documents: upload a PDF, JPEG or PNG (checked by content, 10 MB maximum). Photos are re-encoded to remove metadata, scaled down to 3,300 pixels on the long edge, and turned upright. Duplicates are refused by SHA-256. Files are stored with envelope encryption (libsodium) and downloaded through an authorized streaming route.
 - Append-only activity log for household creation, membership changes, uploads and downloads.
 - Form errors are linked to their fields for screen readers (`aria-describedby` and `aria-invalid`), checked by `FormErrorsTest`, whose guard fails if a form gains an unlinked error.
+- Pages say `<html lang="en">` until a translation file exists for the user's language (`lang/{locale}.json` or `lang/{locale}/`), so screen readers use a voice that matches the text.
 - Tests: domain, vault, image cleaning, authentication, households, invitations, uploads, downloads, activity log, cross-household isolation for every household route, and one end-to-end family journey.
 
 ## Next
@@ -27,7 +28,7 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 
 | Severity | Issue | Suggested fix |
 | --- | --- | --- |
-| Minor | `<html lang>` follows the user's locale, but every page is in English until translations exist, so screen readers read English with a Vietnamese or Spanish voice | Fixed by the translations (Phase 3), or set `lang` to the language the page is actually in |
+| Minor | Emails use Laravel's built-in mail layout, whose `<html lang>` is the mail's locale. Invitations are sent in the invitee's language, so a Vietnamese invitee's English email says `lang="vi"` | Publish the mail layout and apply the same rule as pages, or fix with the translations (R6) |
 | Minor | `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` bypass the append-only builder, as raw `DB::table()` queries do. A trigger would not stop `TRUNCATE` | See Later: trigger plus database privileges |
 | Minor | `TenantIsolationTest`'s guard compares a hand-kept list of route names, so it cannot prove each listed route really has an isolation test | Accept, or check each route against a data set of requests |
 | Optional | Hint text under a field (for example "At least 12 characters") is not linked to its field, so screen readers may not read it | Add the hint's id to the field's `aria-describedby` |

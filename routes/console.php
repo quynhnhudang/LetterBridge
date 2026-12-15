@@ -14,6 +14,10 @@ Artisan::command('inspire', function () {
 // `php artisan schedule:run` every minute from cron.
 Schedule::command('reading:prune-workspaces')->hourly();
 
+// Reminders go out at 08:00 in each member's time zone (D15), so at most
+// 15 minutes late.
+Schedule::command('reminders:send')->everyFifteenMinutes()->withoutOverlapping();
+
 // A job that failed for good keeps its payload, which for a queued email
 // includes the recipient's address. Keep failed jobs a week, long enough to
 // look into a failure, then delete them.

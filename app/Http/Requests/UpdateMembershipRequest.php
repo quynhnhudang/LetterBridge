@@ -25,6 +25,7 @@ final class UpdateMembershipRequest extends FormRequest
             'role' => ['required', Rule::enum(HouseholdRole::class)],
             'language' => ['required', Rule::enum(Language::class)],
             'timezone' => ['required', 'timezone:all'],
+            'reminders_enabled' => ['sometimes', 'boolean'],
         ];
     }
 }

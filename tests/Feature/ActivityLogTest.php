@@ -117,7 +117,7 @@ describe('what gets logged', function (): void {
         ]);
 
         expect(logEntry(ActivityAction::MemberUpdated)->metadata)
-            ->toEqual(['role' => 'helper', 'language' => 'vi', 'timezone' => 'Asia/Ho_Chi_Minh']);
+            ->toEqual(['role' => 'helper', 'language' => 'vi', 'timezone' => 'Asia/Ho_Chi_Minh', 'reminders_enabled' => true]);
     });
 
     it('logs removals', function (): void {

@@ -17,6 +17,12 @@
         <x-timezone-select :timezones="$timezones" :selected="$member->timezone" />
         <x-field-error name="timezone" />
 
+        <input type="hidden" name="reminders_enabled" value="0">
+        <label class="inline">
+            <input type="checkbox" name="reminders_enabled" value="1" @checked(old('reminders_enabled', $member->reminders_enabled))>
+            {{ __('Email reminders before each deadline') }}
+        </label>
+
         <button type="submit">{{ __('Save') }}</button>
     </form>
 

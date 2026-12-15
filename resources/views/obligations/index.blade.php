@@ -4,14 +4,6 @@
 --}}
 @php
     $tabLabels = ['open' => __('To do'), 'done' => __('Done'), 'dismissed' => __('Dismissed')];
-    $typeLabels = [
-        'bill' => __('Bill'),
-        'insurance' => __('Insurance'),
-        'school' => __('School'),
-        'appointment' => __('Appointment'),
-        'government' => __('Government'),
-        'other' => __('Something else'),
-    ];
 @endphp
 
 <x-layout :title="__('Deadlines')">
@@ -38,7 +30,7 @@
                     </h2>
                     <dl class="facts">
                         <dt>{{ __('Kind') }}</dt>
-                        <dd>{{ $typeLabels[$obligation->document_type->value] }}</dd>
+                        <dd>{{ App\Translation\Labels::documentType($obligation->document_type) }}</dd>
                         <dt>{{ __('Due') }}</dt>
                         <dd>{{ $obligation->due_at?->timezone($household->timezone)->isoFormat('LL') ?? __('No due date') }}</dd>
                         @if ($obligation->amount_cents !== null)

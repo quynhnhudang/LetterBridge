@@ -48,6 +48,7 @@ final class MembershipController extends Controller
                     'role' => $member->role->value,
                     'language' => $member->language->value,
                     'timezone' => $member->timezone,
+                    'reminders_enabled' => $member->reminders_enabled,
                 ]);
             });
         } catch (LastHelperRequired $e) {

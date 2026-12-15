@@ -12,14 +12,6 @@
         'account_reference' => __('Account or reference number'),
         'action_required' => __('What needs to be done'),
     ];
-    $typeLabels = [
-        'bill' => __('Bill'),
-        'insurance' => __('Insurance'),
-        'school' => __('School'),
-        'appointment' => __('Appointment'),
-        'government' => __('Government'),
-        'other' => __('Something else'),
-    ];
     $marks = [];
     foreach ($fields as $name => $field) {
         if ($field->source !== null) {
@@ -48,7 +40,7 @@
                     @if ($name === 'document_type')
                         <select id="document_type" name="document_type" @error('document_type') aria-invalid="true" aria-describedby="document_type-error" @enderror>
                             @foreach ($types as $type)
-                                <option value="{{ $type->value }}" @selected(old('document_type', $field->value) === $type->value)>{{ $typeLabels[$type->value] }}</option>
+                                <option value="{{ $type->value }}" @selected(old('document_type', $field->value) === $type->value)>{{ App\Translation\Labels::documentType($type) }}</option>
                             @endforeach
                         </select>
                     @elseif ($name === 'action_required')
@@ -65,7 +57,7 @@
 
                     @if ($field->differsFromProposal())
                         <p class="hint">
-                            {{ $field->proposed === null ? __('Letterbridge found nothing here.') : __('Letterbridge found: :value', ['value' => $name === 'document_type' ? $typeLabels[$field->proposed] ?? $field->proposed : $field->proposed]) }}
+                            {{ $field->proposed === null ? __('Letterbridge found nothing here.') : __('Letterbridge found: :value', ['value' => $name === 'document_type' ? App\Translation\Labels::documentType(Letterbridge\Domain\Extraction\DocumentType::tryFrom($field->proposed) ?? Letterbridge\Domain\Extraction\DocumentType::Other) : $field->proposed]) }}
                             @if ($field->source !== null)
                                 <a href="#source-{{ $name }}">{{ __('See where it was found (page :page)', ['page' => $field->source->page]) }}</a>
                             @endif

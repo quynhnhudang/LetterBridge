@@ -52,7 +52,12 @@
         <tbody>
             @foreach ($members as $member)
                 <tr>
-                    <td>{{ $member->user->name }}<br><span class="muted">{{ $member->timezone }}</span></td>
+                    <td>
+                        {{ $member->user->name }}<br><span class="muted">{{ $member->timezone }}</span>
+                        @unless ($member->reminders_enabled)
+                            <br><span class="muted">{{ __('Reminders off') }}</span>
+                        @endunless
+                    </td>
                     <td>{{ __($member->role->name) }}</td>
                     <td>{{ $member->language->nativeName() }}</td>
                     @if ($isHelper)

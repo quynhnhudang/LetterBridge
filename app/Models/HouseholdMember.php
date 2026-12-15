@@ -19,10 +19,11 @@ use Letterbridge\Domain\Language;
  * @property HouseholdRole $role
  * @property Language $language
  * @property string $timezone
+ * @property bool $reminders_enabled
  * @property-read Household $household
  * @property-read User $user
  */
-#[Fillable(['household_id', 'user_id', 'role', 'language', 'timezone'])]
+#[Fillable(['household_id', 'user_id', 'role', 'language', 'timezone', 'reminders_enabled'])]
 final class HouseholdMember extends Model
 {
     /** @use HasFactory<HouseholdMemberFactory> */
@@ -52,6 +53,7 @@ final class HouseholdMember extends Model
         return [
             'role' => HouseholdRole::class,
             'language' => Language::class,
+            'reminders_enabled' => 'boolean',
         ];
     }
 }

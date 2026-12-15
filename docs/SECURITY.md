@@ -1,6 +1,6 @@
 # Security and threat model
 
-_First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extraction and review) and 3A. Update it with every feature that touches data, people or keys._
+_First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extraction and review), 3A and 3B. Update it with every feature that touches data, people or keys._
 
 ## What we protect
 
@@ -19,7 +19,7 @@ _First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extrac
 1. **Another Letterbridge user** trying to see or change a household they do not belong to. This is the main threat.
 2. **A household Member** trying to do Helper-only things.
 3. **Someone with a copy of the disk or a database backup**, but not the server's environment variables.
-4. **Someone who gets hold of an invitation email** that was not meant for them.
+4. **Someone who gets hold of an invitation or reminder email** that was not meant for them, or who reads mail on its way.
 5. **Automated abuse**: password guessing, upload flooding, invitation spam.
 
 Out of scope for now: a fully compromised server (an attacker who can read environment variables and memory can read everything), and a malicious Helper inside their own household.
@@ -97,6 +97,13 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 - The invite form never reveals whether an email address belongs to another household.
 - The invitation email is sent from the queue. The queued job holds the invitation's ID and the recipient's address, not the email's content. When sending fails for good, the log gets only the invitation ID and the exception's class.
 
+### Reminders (Phase 3B)
+- A reminder email holds only the kind of letter (bill, insurance…), the due date, the household's name and a link to the deadlines page (D17). Never the sender, the amount, the account or any text from the letter, because email passes through providers we do not control. A test checks this.
+- The link leads to a page behind login and household membership, so a forwarded or intercepted reminder shows nothing more.
+- The queued job holds only the `reminder_deliveries` ID; the address is read from the database when sending. A failed reminder therefore leaves no address in `failed_jobs`, and its log entry holds only the delivery ID and the exception's class.
+- Each reminder is claimed once (unique index), and everything is checked again when sending, so a deadline marked done, dismissed or reopened, or a member whose reminders were turned off, gets no reminder.
+- A Helper can turn a member's reminders off; the change goes into `member.updated` with the member's other settings.
+
 ### Abuse limits
 - Uploads: 30 per user per hour. Invitations: 20 per user per hour.
 - Reading: 10 pages per document, a time limit per tool and per job, and one job per document.
@@ -104,7 +111,7 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 ### Logging
 - `activity_log` is append-only. Model events refuse update and delete, and a custom query builder refuses bulk changes.
 - Entries are written in the same transaction as the change they record.
-- Metadata holds only IDs, roles, MIME types and sizes, plus a member's language and time zone when their settings change. Tests check that email addresses and file names never reach it.
+- Metadata holds only IDs, roles, MIME types and sizes, plus a member's language, time zone and reminder setting when their settings change. Tests check that email addresses and file names never reach it.
 - No document content, file names or extracted values are written to application logs.
 - The `document.read` activity entry holds only page, OCR-page and word counts; `document.read_failed` holds only the reason code; `document.extracted` holds how many fields were found and flagged; `document.confirmed` holds how many were corrected and the obligation ID; `obligation.done` and `obligation.dismissed` hold nothing beyond who and which.
 - When reading fails for good, the log gets only the document ID and the exception's class. Tests check that no page text reaches the log, on success or failure.
@@ -132,4 +139,5 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 | Phone testing over plain HTTP on a local network | Traffic can be read on that Wi-Fi | Use synthetic documents only. Production must use HTTPS. |
 | Rule-based extraction can propose a wrong value with high confidence | A Helper who trusts the flags might confirm a wrong amount or date | Every value needs a Helper's confirmation, the source is highlighted, and corrections are recorded. Accuracy on real letters is unknown (PROGRESS.md). |
 | Counterparty names are matched exactly | A typo creates a second sender; two different senders with the same name share a row within a household | Accept; a household can only see its own senders |
+| Reminder emails show the household's name and a letter's type and due date | The mail provider, or someone reading the member's inbox, learns that the household has, say, a medical letter due on a given day | Kept to that minimum (D17); members who do not want emails can have them turned off |
 | Domain exceptions carry English messages that are translated with `__()` | If a message ever included data, it could leak into the interface | Messages are fixed strings with no data. |

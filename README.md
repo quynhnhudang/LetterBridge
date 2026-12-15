@@ -5,15 +5,16 @@ school forms, appointment letters) into tracked deadlines, explained in each
 family member's own language. The software proposes and a person confirms:
 nothing becomes a deadline until a bilingual Helper in the household checks it.
 
-**Status:** Phases 1 and 2 are complete, and Phase 3A. Letterbridge stores
+**Status:** Phases 1 and 2 are complete, and Phase 3A; Phase 3B is in progress. Letterbridge stores
 letters encrypted, reads them in the background (PDF text, or OCR for photos
 and scans), and proposes the letter's type, sender, amount, due date, account
 reference and action with rules that point at where each value was found.
 A Helper checks and corrects the proposals, and confirming turns the letter
 into a deadline the household can mark done; a wrong confirmation can be
-reopened. The interface is in English, Vietnamese and Spanish (machine
-translations, marked for review). Reminders, summaries for Members and the
-API come next. See [docs/PROGRESS.md](docs/PROGRESS.md).
+reopened. Members get email reminders 7 days and 1 day before each deadline.
+The interface is in English, Vietnamese and Spanish (machine translations,
+marked for review). Summaries for Members, an activity page and the API come
+next. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why I built it
 
@@ -65,7 +66,8 @@ queue and scheduler containers), `./vendor/bin/sail artisan migrate`, `./vendor/
 and `./vendor/bin/sail npm run build`.
 
 A `scheduler` container runs scheduled commands (`php artisan schedule:work`),
-such as removing temporary folders left behind by a stopped worker. In
+such as sending deadline reminders and removing temporary folders left behind
+by a stopped worker. In
 production, run `php artisan schedule:run` every minute from cron instead.
 
 If step 3 says a port is already in use (often port 80, taken by a local web

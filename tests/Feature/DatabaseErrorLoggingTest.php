@@ -59,8 +59,12 @@ it('logs a duplicate entry without the duplicated value', function (): void {
 });
 
 it('logs a foreign key failure with the constraint name', function (): void {
+    // A real user, so the household is the only reference that can fail:
+    // MySQL does not promise which foreign key it checks first.
+    $user = User::factory()->create();
+
     $exception = failingQuery(fn () => DB::table('household_members')->insert([
-        'household_id' => 'no-such-household', 'user_id' => 999_999, 'role' => 'member', 'language' => 'en', 'timezone' => 'UTC',
+        'household_id' => 'no-such-household', 'user_id' => $user->id, 'role' => 'member', 'language' => 'en', 'timezone' => 'UTC',
     ]));
 
     expectLoggedSafely($exception, [

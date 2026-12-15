@@ -49,7 +49,6 @@ Phase 3: reminders, interface languages (`lang/vi.json`, `lang/es.json`) and the
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
 - Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
 - A confirmed deadline cannot be edited or reopened yet; a wrong one can only be dismissed by a Helper.
-- Tests write to the development log (`storage/logs/laravel.log`), because `phpunit.xml` sets no `LOG_CHANNEL`. Harmless (tests use synthetic data), but it mixes test entries into the development log.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)
 
@@ -109,6 +108,7 @@ Phase 3: reminders, interface languages (`lang/vi.json`, `lang/es.json`) and the
 | A field the rules did not find but the Helper filled in is stored as a correction of an empty proposal | Every confirmed value has a row with a review status, so corrections can be counted | `ConfirmReview` |
 | Confirming locks the document row and requires "needs review" | A double click or two Helpers at once create one deadline, not two | `ConfirmReview` |
 | Due dates on the deadlines page are shown in the household's time zone | The due day was confirmed in that time zone; showing it in another could move it to a different day | `obligations/index.blade.php` |
+| Tests log to the `null` channel (`LOG_CHANNEL=null` in `phpunit.xml`) | Test runs no longer add entries to the development log. Log events still fire, so tests that check what is logged keep working. | `phpunit.xml` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

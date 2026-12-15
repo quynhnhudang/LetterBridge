@@ -58,6 +58,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Error messages from reading name only the tool and its exit code. Tool output, which can contain the letter, never goes into exceptions or logs.
 - Status changes are conditional updates (`Document::transitionTo()`), checked against the domain's allowed transitions, so retries and duplicate jobs cannot move a document backwards. The job is unique per document.
 - The status fragment polled by the page uses the same policy as the page: any member of the household, 404 for everyone else. The page title is a generic "Letter", because titles end up in browser history.
+- Only Helpers may retry a letter that failed on our side (Members get 403, outsiders 404). Retries share the upload limit of 30 per hour, and each one is logged as `document.read_retried` with only the previous reason code.
 - htmx runs with `allowEval` and `allowScriptTags` off, since no page needs JavaScript in attributes or swapped fragments.
 
 ### What is stored unencrypted (decision D8)

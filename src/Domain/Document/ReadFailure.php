@@ -18,4 +18,13 @@ enum ReadFailure: string
 
     /** Something went wrong on our side, even after retries. */
     case ProcessingError = 'processing_error';
+
+    /**
+     * Only our own errors are worth retrying with the same file. The others
+     * need a new photo or a different file.
+     */
+    public function allowsRetry(): bool
+    {
+        return $this === self::ProcessingError;
+    }
 }

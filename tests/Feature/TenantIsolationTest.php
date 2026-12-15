@@ -11,6 +11,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Letterbridge\Domain\Document\DocumentStatus;
+use Letterbridge\Domain\Document\ReadFailure;
 use Letterbridge\Domain\Household\HouseholdRole;
 
 /*
@@ -128,8 +130,19 @@ describe('another household\'s documents', function (): void {
             ->assertDontSee($this->theirDocument->id);
     });
 
+    it('cannot retry reading them, through their URL or ours', function (): void {
+        $this->theirDocument->forceFill(['status' => DocumentStatus::Failed, 'failure_reason' => ReadFailure::ProcessingError])->save();
+
+        $this->post(route('households.documents.retry', [$this->theirs, $this->theirDocument]))->assertNotFound();
+        $this->post(route('households.documents.retry', [$this->ours, $this->theirDocument]))->assertNotFound();
+
+        expect($this->theirDocument->refresh()->status)->toBe(DocumentStatus::Failed);
+    });
+
     it('writes nothing to the activity log when access is refused', function (): void {
         $before = ActivityLog::count();
+        $this->theirDocument->forceFill(['status' => DocumentStatus::Failed, 'failure_reason' => ReadFailure::ProcessingError])->save();
+        $this->post(route('households.documents.retry', [$this->theirs, $this->theirDocument]));
 
         $this->get(route('households.documents.download', [$this->theirs, $this->theirDocument]));
         $this->get(route('households.documents.download', [$this->ours, $this->theirDocument]));
@@ -177,6 +190,7 @@ it('covers every route that takes a household', function (): void {
         'households.documents.download',
         'households.documents.show',
         'households.documents.status',
+        'households.documents.retry',
     ];
 
     $householdRoutes = collect(app('router')->getRoutes()->getRoutes())

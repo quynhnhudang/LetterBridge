@@ -23,6 +23,7 @@
 - `app/Reading`: page count with pdfinfo, the text layer with pdftotext, and OCR with Tesseract for photos and for PDF pages with too little text (drawn with pdftoppm). OCR uses English plus the household members' languages. Everything runs in a private temporary folder that is always deleted; `reading:prune-workspaces` removes leftovers hourly.
 - Jobs: `ReadDocument` (3 tries, 5-minute limit, unique per document, safe to run twice) is queued after each upload, then `ExtractFields`, which in 2A only moves the document to "needs review".
 - Document page with a live status: htmx asks every 2 seconds, gets 204 while nothing changed and 286 with the final message, inside an `aria-live` region. Without JavaScript, a Refresh link appears. Uploads now redirect to this page, and the household page shows each letter's status.
+- "Try again" for Helpers on a letter that failed on our side (`processing_error`): it goes back to "waiting to be read", is queued again, and the retry is logged. Unreadable letters and files with too many pages keep their message, because they need a new photo or file. Members see that a Helper can retry.
 - A `queue` service in `compose.yaml` runs the worker with `sail up`. CI installs Poppler, Tesseract (eng, vie, spa) and DejaVu fonts.
 - Tests: transitions, text encryption, readers with faked tools, the job (including running twice, retries, failures and logs), the status page and fragment, isolation for the new routes, and real-tool tests on the sample bill, a drawn photo, a scanned PDF and a page of speckles.
 
@@ -38,7 +39,6 @@ Phase 2B: extracting fields and the Helper's review.
 
 - Vietnamese and Spanish interface translations do not exist yet. All interface text goes through `__()`, so pages show in English until `lang/vi.json` and `lang/es.json` are added (with review notes in `lang/README.md`).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
-- A letter whose reading failed still blocks uploading the same file again, because duplicates are refused by SHA-256. For "unreadable" that is fine (a new photo has different bytes), but after a processing error there is no way to try the same file again. Needs a decision: a "try again" button for Helpers, or deleting documents.
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
 - If the session expires while the status page is open, htmx follows the redirect and swaps the login page's HTML into the status area. The next page load shows the login page normally.
 
@@ -90,6 +90,7 @@ Phase 2B: extracting fields and the Helper's review.
 | No `TextReader` interface (the plan had one) | `Process::fake()` replaces the tools in tests, so an interface had nothing to swap | `app/Reading` |
 | Polling sends the status it shows; the server answers 204 if unchanged, 286 when finished | htmx does not swap on 204, so screen readers do not hear the same status again; 286 swaps in the result and stops polling (checked in the htmx 2.0.11 source) | `DocumentController::status` |
 | The family journey test reads the sample bill with the real pdftotext | One test covers the whole path from upload to "ready for review" | `tests/Feature/FamilyJourneyTest.php` |
+| "Try again" only for `processing_error`, only for Helpers; a failed document may go back to `uploaded` (decision before 2B) | Reading the same file again cannot fix an unreadable photo or a file that is too long. Retrying runs the tools again, so it shares the upload rate limit. | `DocumentStatus::canRetry()`, `RetryReading`, `DocumentPolicy::retry` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

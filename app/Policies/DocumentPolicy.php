@@ -19,6 +19,19 @@ final class DocumentPolicy
         return $document->household->hasMember($user) ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /**
+     * Only Helpers may send a failed letter to be read again. Whether this
+     * letter can be retried is a rule about the letter, checked by RetryReading.
+     */
+    public function retry(User $user, Document $document): Response
+    {
+        if (! $document->household->hasMember($user)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $document->household->hasHelper($user) ? Response::allow() : Response::deny();
+    }
+
     public function download(User $user, Document $document): Response
     {
         return $document->household->hasMember($user) ? Response::allow() : Response::denyAsNotFound();

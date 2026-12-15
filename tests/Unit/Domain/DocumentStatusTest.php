@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Letterbridge\Domain\Document\DocumentStatus;
+use Letterbridge\Domain\Document\ReadFailure;
 
 it('moves forward one step at a time through the pipeline', function (DocumentStatus $from, DocumentStatus $to): void {
     expect($from->canTransitionTo($to))->toBeTrue();
@@ -28,11 +29,27 @@ it('never moves backwards, skips a step, or stays put', function (DocumentStatus
     'back from review' => [DocumentStatus::NeedsReview, DocumentStatus::Reading],
 ]);
 
-it('treats confirmed and failed as final', function (DocumentStatus $final): void {
+it('treats confirmed as final', function (): void {
     foreach (DocumentStatus::cases() as $next) {
-        expect($final->canTransitionTo($next))->toBeFalse();
+        expect(DocumentStatus::Confirmed->canTransitionTo($next))->toBeFalse();
     }
-})->with([DocumentStatus::Confirmed, DocumentStatus::Failed]);
+});
+
+it('lets a failed document go back only to uploaded, to be read again', function (): void {
+    foreach (DocumentStatus::cases() as $next) {
+        expect(DocumentStatus::Failed->canTransitionTo($next))->toBe($next === DocumentStatus::Uploaded);
+    }
+});
+
+it('allows a retry only after a failure on our side', function (DocumentStatus $status, ?ReadFailure $reason, bool $allowed): void {
+    expect($status->canRetry($reason))->toBe($allowed);
+})->with([
+    'our error' => [DocumentStatus::Failed, ReadFailure::ProcessingError, true],
+    'unreadable: needs a new photo' => [DocumentStatus::Failed, ReadFailure::Unreadable, false],
+    'too many pages: needs another file' => [DocumentStatus::Failed, ReadFailure::TooManyPages, false],
+    'failed with no reason recorded' => [DocumentStatus::Failed, null, false],
+    'not failed' => [DocumentStatus::NeedsReview, ReadFailure::ProcessingError, false],
+]);
 
 it('is being processed only until it waits for a person or fails', function (): void {
     expect(DocumentStatus::Uploaded->isBeingProcessed())->toBeTrue()

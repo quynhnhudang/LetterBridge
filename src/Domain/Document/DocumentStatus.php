@@ -9,9 +9,11 @@ namespace Letterbridge\Domain\Document;
  *
  *   uploaded → reading → extracting → needs_review → confirmed
  *
- * Any step before review can end in failed instead. Failed and confirmed are
- * final. The background jobs check canTransitionTo() before every change, so a
- * retried or duplicated job can never move a document backwards.
+ * Any step before review can end in failed instead. Confirmed is final. A
+ * failed document goes back to uploaded only when a Helper tries again, and
+ * only if its failure reason allows that (canRetry()). The background jobs
+ * check canTransitionTo() before every change, so a retried or duplicated
+ * job can never move a document backwards.
  *
  * There is deliberately no "duplicate" status: a duplicate upload is rejected
  * before a row is created (see docs/PROGRESS.md, decisions).
@@ -32,8 +34,19 @@ enum DocumentStatus: string
             self::Reading => [self::Extracting, self::Failed],
             self::Extracting => [self::NeedsReview, self::Failed],
             self::NeedsReview => [self::Confirmed],
-            self::Confirmed, self::Failed => [],
+            self::Failed => [self::Uploaded],
+            self::Confirmed => [],
         }, strict: true);
+    }
+
+    /**
+     * Whether a person may send a failed document to be read again. Only a
+     * failure on our side qualifies: reading the same file again cannot fix
+     * an unreadable photo or a file with too many pages.
+     */
+    public function canRetry(?ReadFailure $reason): bool
+    {
+        return $this === self::Failed && $reason?->allowsRetry() === true;
     }
 
     /**

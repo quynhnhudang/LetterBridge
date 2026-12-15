@@ -6,6 +6,7 @@ use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\DocumentRetryController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembershipController;
@@ -65,6 +66,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::get('/documents/{document}/status', [DocumentController::class, 'status'])
                 ->name('documents.status')
                 ->can('view', 'document');
+
+            // Shares the upload limit: each retry runs the reading tools again.
+            Route::post('/documents/{document}/retry', DocumentRetryController::class)
+                ->name('documents.retry')
+                ->middleware('throttle:uploads')
+                ->can('retry', 'document');
 
             Route::get('/documents/{document}/download', DocumentDownloadController::class)
                 ->name('documents.download')

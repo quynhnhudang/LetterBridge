@@ -43,6 +43,17 @@
         @endswitch
     </p>
 
+    @if ($document->status->canRetry($document->failure_reason))
+        @can('retry', $document)
+            <form method="POST" action="{{ route('households.documents.retry', [$household, $document]) }}">
+                @csrf
+                <button type="submit">{{ __('Try again') }}</button>
+            </form>
+        @else
+            <p>{{ __('A Helper in your household can try reading it again.') }}</p>
+        @endcan
+    @endif
+
     @if ($processing)
         <noscript><p><a href="{{ route('households.documents.show', [$household, $document]) }}">{{ __('Refresh to see the latest status') }}</a></p></noscript>
     @endif

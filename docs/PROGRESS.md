@@ -30,7 +30,6 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 | Minor | `<html lang>` follows the user's locale, but every page is in English until translations exist, so screen readers read English with a Vietnamese or Spanish voice | Fixed by the translations (Phase 3), or set `lang` to the language the page is actually in |
 | Minor | `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` bypass the append-only builder, as raw `DB::table()` queries do. A trigger would not stop `TRUNCATE` | See Later: trigger plus database privileges |
 | Minor | When a query fails, Laravel's `QueryException` message includes the query's values, and unhandled exceptions are logged, so an email address could reach `storage/logs` | Decide how to report database errors without their bindings |
-| Minor | `package.json` has no `name`, so `sail npm install` rewrites `package-lock.json`'s name to `html` (the container's folder) | Add `"name": "letterbridge"` to `package.json` |
 | Minor | `TenantIsolationTest`'s guard compares a hand-kept list of route names, so it cannot prove each listed route really has an isolation test | Accept, or check each route against a data set of requests |
 | Optional | Hint text under a field (for example "At least 12 characters") is not linked to its field, so screen readers may not read it | Add the hint's id to the field's `aria-describedby` |
 | Optional | Removing a member happens on one click, with no confirmation step | Add a confirmation page or a confirm checkbox |

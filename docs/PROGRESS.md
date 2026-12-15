@@ -61,6 +61,7 @@
 - Screenshots of the demo household at desktop (1280 px) and phone (390 px) width, and a demo GIF of a letter going from upload to deadline, in `docs/images/`. They were taken with Playwright, pngquant and gifski, run from outside the repository.
 - The README was rewritten for a first-time reader, with a five-command quick start that ends with the demo data. New: [ARCHITECTURE.md](ARCHITECTURE.md) (the upload-to-reminder flow and the data model, checked against the migrations) and [TESTING.md](TESTING.md) (suites, counts, guards and what is checked by hand).
 - Consistency pass: the ADRs, SECURITY.md and this file were checked against the code, and the docs were corrected where they differed.
+- Two small CSS fixes found while taking the screenshots: on narrow phones the header menu moves to its own row instead of breaking mid-menu (most visible in Vietnamese), and the summary box no longer has extra space above its heading.
 
 ## Next
 
@@ -71,8 +72,6 @@ Phase 4 (AI processing, off by default) is planned and not started. Its plan com
 - The Vietnamese and Spanish translations are machine translations that no person has checked yet: every string is marked "machine" in `lang/review/`, and pages in those languages say so. The Spanish uses the formal *usted*. The Vietnamese is to be reviewed by the project owner; the Spanish needs a reviewer (D20).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
-- At phone width, the header's links wrap onto a second line, most visibly in Vietnamese ("Mã truy cập API"). Found while taking the Phase 5 screenshots; not fixed, because Phase 5 changes no behaviour.
-- The "In short" summary box has extra space above its heading. Cosmetic; found in Phase 5, not fixed.
 - Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)

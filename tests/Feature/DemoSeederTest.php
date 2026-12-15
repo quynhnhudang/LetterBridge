@@ -39,7 +39,7 @@ it('creates a demo household with letters at every status', function (): void {
 it('confirms what the software found, so the deadline matches the sample letter', function (): void {
     $this->seed(DemoSeeder::class);
 
-    $expected = json_decode(File::get(base_path('tests/fixtures/letters/vi-hoa-don-dien.json')), true)['expected'];
+    $expected = json_decode(File::get(fixture('letters/vi-hoa-don-dien.json')), true)['expected'];
     $open = Obligation::query()->where('status', ObligationStatus::Open)->with('counterparty')->sole();
 
     expect($open->counterparty?->name)->toBe($expected['counterparty'])

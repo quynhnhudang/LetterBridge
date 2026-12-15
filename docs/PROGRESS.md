@@ -156,7 +156,7 @@ Phase 4, after the Phase 3B review. Its plan comes first, for approval.
 | `ActivityLogger` adds `"via": "api"` whenever the request was authenticated with a token | Every API action is marked, including ones added later, without each caller having to remember | `ActivityLogger` |
 | 60 API requests a minute per token | Enough for scripts; one runaway script does not block a person's other tokens | `AppServiceProvider` |
 | `laravel/framework` kept at 13.46.0 when adding Sanctum | `install:api` also upgraded the framework to 13.47.0; only Sanctum was approved, so the lock file was restored and only Sanctum added | `composer.lock` |
-| The demo seeder reuses the sample letters in `tests/fixtures/letters` and keeps one letter "waiting to be read" by dropping its reading job | No second copy of the letters; every status can be shown, including one a running queue worker would otherwise move on | `database/seeders/DemoSeeder.php` |
+| The demo seeder reuses the sample letters in `tests/Fixtures/letters` and keeps one letter "waiting to be read" by dropping its reading job | No second copy of the letters; every status can be shown, including one a running queue worker would otherwise move on | `database/seeders/DemoSeeder.php` |
 | The demo password is published (`letterbridge-demo`) | It is demo data for a local machine; the seeder refuses to run when `APP_ENV=production` | `DemoSeeder` |
 | Labels for letter types come from one place (`App\Translation\Labels`) | The review page, the deadlines page and the reminder email had to show the same words | `app/Translation/Labels.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |

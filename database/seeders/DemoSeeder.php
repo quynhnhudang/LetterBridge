@@ -33,7 +33,7 @@ use RuntimeException;
  * for screenshots: `sail artisan db:seed --class=DemoSeeder`.
  *
  * Everything is synthetic: the people, the household and the letters (the
- * sample letters in tests/fixtures/letters). It goes through the real code:
+ * sample letters in tests/Fixtures/letters). It goes through the real code:
  * uploads are encrypted by StoreDocument, read with the real tools by
  * ReadDocument and ExtractFields, confirmed by ConfirmReview, and marked done
  * or dismissed by ChangeObligationStatus, so the activity log fills itself.
@@ -46,7 +46,7 @@ final class DemoSeeder extends Seeder
 
     public const string PASSWORD = 'letterbridge-demo';
 
-    private const string LETTERS = 'tests/fixtures/letters';
+    private const string LETTERS = 'tests/Fixtures/letters';
 
     /** A queue connection that drops jobs, so one letter can stay "waiting to be read". */
     private const string HOLD_QUEUE = 'demo-hold';

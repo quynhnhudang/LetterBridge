@@ -42,6 +42,7 @@
 
 - Reopen for review: a Helper can send a confirmed letter back to "needs review". Its open deadline is dismissed (a done one stays done), the review page shows what was confirmed last time with the original finding underneath, and every round of review is kept ([ADR 0007](adr/0007-review-rounds.md)). Logged as `document.reopened`.
 - The invitation email is queued (R5): a mail server that is down means up to three tries (after 1 and 5 minutes), not an error page. If all three fail, the household page says "Email couldn't be sent" next to the invitation (D26), and the Helper can invite the same address again.
+- Groundwork for translations: Laravel's language files are published to `lang/en`; `TranslationsTest` collects every interface string (our code and views, the Laravel emails we send, exception messages shown to people, role names) and fails when a translation misses one, changes a placeholder, lacks a field name for error messages, or has a string without a review status. Pages in a language with unchecked machine translations say so, in that language (D19). Dates follow the page's language. See [lang/README.md](../lang/README.md).
 
 ## Next
 
@@ -118,6 +119,9 @@ Phase 3A continues: Vietnamese and Spanish translations. Then Phase 3B: reminder
 | Fields are compared with the software's proposal in every round | "Corrected" keeps one meaning: the software got it wrong | `ConfirmReview` |
 | Phase 3 is built in two parts, with a report after 3A (D11) | Smaller steps to review | This file |
 | A failed invitation email is marked on the invitation (`email_failed_at`) and does not block a new invitation to the same address (D26) | The Helper needs to see the email never arrived, and to be able to try again without waiting 7 days for it to expire | `HouseholdInvitationMail::failed()`, `StoreInvitationRequest` |
+| Every translated string has a review status (`lang/review/{locale}.json`), "machine" until a person checks it; the note on pages is itself translated (D19) | Machine translations of letters about money and health must not pass as checked, and readers must be told in a language they read | `lang/README.md`, `TranslationReview` |
+| Dates are shown with Carbon's `isoFormat('LL')` | The format follows the page's language: "January 15, 2027", "15 tháng 1 năm 2027", "15 de enero de 2027". Amounts keep "$1,234.56" in every language (D21) | Views |
+| The published `lang/en/*.php` files carry `declare(strict_types=1)` | Pint's rule applies to every PHP file; it changes nothing for files that only return an array | `pint.json` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

@@ -54,7 +54,7 @@ describe('the list', function (): void {
         // The end of January 15 in Los Angeles is already January 16 in UTC.
         obligationFrom($this->household, 'Sample Power Co.', '2027-01-16 07:59:59');
 
-        $this->actingAs($this->member)->get(listUrl($this->household))->assertOk()->assertSee('Jan 15, 2027');
+        $this->actingAs($this->member)->get(listUrl($this->household))->assertOk()->assertSee('January 15, 2027');
     });
 
     it('filters by status', function (): void {

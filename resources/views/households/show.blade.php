@@ -26,7 +26,7 @@
                         </td>
                         <td><a href="{{ route('households.documents.show', [$household, $document]) }}"><x-document-status :status="$document->status" /></a></td>
                         <td>
-                            {{ $document->created_at->timezone($household->timezone)->toFormattedDateString() }}
+                            {{ $document->created_at->timezone($household->timezone)->isoFormat('LL') }}
                             @if ($document->uploader)
                                 <br><span class="muted">{{ $document->uploader->name }}</span>
                             @endif
@@ -73,7 +73,7 @@
                         @if ($invitation->email_failed_at)
                             <span class="field-error">· {{ __('Email couldn\'t be sent. Check the address and invite them again.') }}</span>
                         @else
-                            <span class="muted">· {{ __('expires :date', ['date' => $invitation->expires_at->timezone($household->timezone)->toFormattedDateString()]) }}</span>
+                            <span class="muted">· {{ __('expires :date', ['date' => $invitation->expires_at->timezone($household->timezone)->isoFormat('LL')]) }}</span>
                         @endif
                     </li>
                 @endforeach

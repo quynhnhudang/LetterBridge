@@ -11,7 +11,7 @@
 
         <dt>{{ __('Uploaded') }}</dt>
         <dd>
-            {{ $document->created_at->timezone($household->timezone)->toFormattedDateString() }}
+            {{ $document->created_at->timezone($household->timezone)->isoFormat('LL') }}
             @if ($document->uploader)
                 <span class="muted">· {{ $document->uploader->name }}</span>
             @endif

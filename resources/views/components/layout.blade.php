@@ -22,6 +22,10 @@
     </header>
 
     <main class="page">
+        @if ($unreviewedTranslation ?? false)
+            <p class="translation-note" role="note">{{ __('Machine translation, not yet reviewed.') }}</p>
+        @endif
+
         {{-- Fortify's email-verification page handles its own status code. --}}
         @if (session('status') && session('status') !== 'verification-link-sent')
             <p class="notice" role="status">{{ session('status') }}</p>

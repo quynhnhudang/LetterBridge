@@ -40,7 +40,7 @@
                         <dt>{{ __('Kind') }}</dt>
                         <dd>{{ $typeLabels[$obligation->document_type->value] }}</dd>
                         <dt>{{ __('Due') }}</dt>
-                        <dd>{{ $obligation->due_at?->timezone($household->timezone)->toFormattedDateString() ?? __('No due date') }}</dd>
+                        <dd>{{ $obligation->due_at?->timezone($household->timezone)->isoFormat('LL') ?? __('No due date') }}</dd>
                         @if ($obligation->amount_cents !== null)
                             <dt>{{ __('Amount') }}</dt>
                             <dd>{{ Letterbridge\Domain\Extraction\Money::fromCents($obligation->amount_cents)->format() }}</dd>

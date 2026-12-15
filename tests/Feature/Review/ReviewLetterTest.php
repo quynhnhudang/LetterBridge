@@ -269,6 +269,6 @@ describe('confirming', function (): void {
         $this->get(route('households.documents.show', [$this->household, $this->document]))->assertOk()
             ->assertSee('Checked and confirmed.')
             ->assertSee('$87.12')
-            ->assertSee('due Jan 15, 2027');
+            ->assertSee('due January 15, 2027');
     });
 });

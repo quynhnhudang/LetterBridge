@@ -11,7 +11,7 @@
 {{ __('Open the invitation') }}
 </x-mail::button>
 
-{{ __('This link works once and expires on :date.', ['date' => $expiresAt->toFormattedDateString()]) }}
+{{ __('This link works once and expires on :date.', ['date' => $expiresAt->isoFormat('LL')]) }}
 
 {{ __('If you were not expecting this, you can ignore this email.') }}
 </x-mail::message>

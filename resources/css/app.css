@@ -124,3 +124,5 @@ textarea { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--line);
 .deadlines { list-style: none; padding: 0; margin: 0; }
 .deadline-title { font-size: 1.1rem; margin: 0 0 0.5rem; }
 button.secondary { background: #fff; color: var(--accent); outline: 1px solid var(--accent); }
+
+.translation-note { font-size: 0.9rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 0.6rem; }

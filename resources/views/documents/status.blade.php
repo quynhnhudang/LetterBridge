@@ -33,7 +33,7 @@
                         · {{ Letterbridge\Domain\Extraction\Money::fromCents($document->obligation->amount_cents)->format() }}
                     @endif
                     @if ($document->obligation->due_at)
-                        · {{ __('due :date', ['date' => $document->obligation->due_at->timezone($household->timezone)->toFormattedDateString()]) }}
+                        · {{ __('due :date', ['date' => $document->obligation->due_at->timezone($household->timezone)->isoFormat('LL')]) }}
                     @endif
                 @endif
                 @break

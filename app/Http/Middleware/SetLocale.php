@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Translation\TranslationReview;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -14,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Shows the interface in the signed-in user's language. Guests see the
  * default from config/app.php. Also tells the layout which language the
- * page's text is actually in ($pageLanguage), for its lang attribute.
+ * page's text is actually in ($pageLanguage), for its lang attribute, and
+ * whether that translation still needs checking ($unreviewedTranslation).
  */
 final class SetLocale
 {
@@ -33,7 +35,11 @@ final class SetLocale
         // readers read English text with a Vietnamese or Spanish voice. Until a
         // translation exists for the locale, the text is in the fallback language.
         $locale = App::getLocale();
-        View::share('pageLanguage', $this->hasTranslations($locale) ? $locale : config()->string('app.fallback_locale'));
+        $translated = $locale !== config()->string('app.fallback_locale') && $this->hasTranslations($locale);
+        View::share('pageLanguage', $translated ? $locale : config()->string('app.fallback_locale'));
+
+        // Pages in a language with unchecked machine translations say so (D19).
+        View::share('unreviewedTranslation', $translated && TranslationReview::hasUnreviewed($locale));
 
         return $next($request);
     }

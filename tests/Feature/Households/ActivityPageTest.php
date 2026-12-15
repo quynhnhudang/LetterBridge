@@ -96,6 +96,8 @@ it('has a sentence for every action', function (ActivityAction $action, string $
     [ActivityAction::DocumentReopened, 'Linh Helper reopened a letter for review.'],
     [ActivityAction::ObligationDone, 'Linh Helper marked a deadline done.'],
     [ActivityAction::ObligationDismissed, 'Linh Helper dismissed a deadline.'],
+    [ActivityAction::TokenCreated, 'Linh Helper created an API token.'],
+    [ActivityAction::TokenRevoked, 'Linh Helper revoked an API token.'],
 ]);
 
 it('links to letters, deadlines and people that still exist', function (): void {

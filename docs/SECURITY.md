@@ -20,7 +20,8 @@ _First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extrac
 2. **A household Member** trying to do Helper-only things.
 3. **Someone with a copy of the disk or a database backup**, but not the server's environment variables.
 4. **Someone who gets hold of an invitation or reminder email** that was not meant for them, or who reads mail on its way.
-5. **Automated abuse**: password guessing, upload flooding, invitation spam.
+5. **Automated abuse**: password guessing, upload flooding, invitation spam, API flooding.
+6. **Someone who gets hold of an API token**, for example from a script left on a shared computer.
 
 Out of scope for now: a fully compromised server (an attacker who can read environment variables and memory can read everything), and a malicious Helper inside their own household.
 
@@ -113,8 +114,16 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 - It shows who did what and when, never the IP address (D25), the metadata values, file names or letter content. Links appear only for records that still exist in the same household.
 - Names are people's own choice, so they are escaped like any other text; a test checks this.
 
+### API and tokens (Phase 3B)
+- Tokens are Sanctum personal access tokens, stored as SHA-256 hashes. The secret is shown once, in the response that creates it (`Cache-Control: no-store`), and never stored in the session.
+- The API accepts tokens only: `sanctum.guard` is `[]`, so a browser session cannot call it, and no CSRF protection is needed there.
+- Each token has `obligations:read` and/or `obligations:write`, expires after 90 days, and can be revoked. Abilities are checked first, then the same policies as the web pages, with `scopeBindings()` on nested IDs. Outsiders get 404, and every API 404 has the same body as a missing record, so IDs cannot be probed. Tests cover each route.
+- Scope is deadlines and letter statuses only (D23): no letter text, field values, file names or uploads. A test checks the full list of API routes.
+- Creating and revoking tokens are logged with the abilities only, never the token's name or secret. Done and dismiss through the API are logged like web actions.
+- 60 requests a minute per token. Expired tokens are deleted daily, a day after they expire.
+
 ### Abuse limits
-- Uploads: 30 per user per hour. Invitations: 20 per user per hour.
+- Uploads: 30 per user per hour. Invitations: 20 per user per hour. API: 60 requests per token per minute.
 - Reading: 10 pages per document, a time limit per tool and per job, and one job per document.
 
 ### Logging
@@ -149,4 +158,7 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 | Rule-based extraction can propose a wrong value with high confidence | A Helper who trusts the flags might confirm a wrong amount or date | Every value needs a Helper's confirmation, the source is highlighted, and corrections are recorded. Accuracy on real letters is unknown (PROGRESS.md). |
 | Counterparty names are matched exactly | A typo creates a second sender; two different senders with the same name share a row within a household | Accept; a household can only see its own senders |
 | Reminder emails show the household's name and a letter's type and due date | The mail provider, or someone reading the member's inbox, learns that the household has, say, a medical letter due on a given day | Kept to that minimum (D17); members who do not want emails can have them turned off |
+| A leaked token works until it expires or is revoked | Its holder can read the household's deadlines (sender, amount, last 4 of the account) and, with `obligations:write`, mark them done | 90-day expiry, read-only by default on the form, "last used" shown, revoking in one click. No IP restriction. |
+| Actions through the API are not marked as such in the activity log | A Helper cannot tell whether a deadline was marked done on the website or by a script | Accept for now; a `via` field could be added to the metadata |
+| Removing a member does not delete their tokens | The tokens can no longer reach any household (every route checks membership), but stay listed for that person until they expire | Accept; they are deleted after expiry |
 | Domain exceptions carry English messages that are translated with `__()` | If a message ever included data, it could leak into the interface | Messages are fixed strings with no data. |

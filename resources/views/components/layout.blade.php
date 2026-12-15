@@ -16,6 +16,7 @@
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <span class="muted">{{ auth()->user()->name }}</span>
+                <a href="{{ route('api-tokens.index') }}">{{ __('API tokens') }}</a>
                 <button type="submit" class="link-button">{{ __('Log out') }}</button>
             </form>
         @endauth

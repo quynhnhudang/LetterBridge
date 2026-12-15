@@ -130,3 +130,7 @@ button.secondary { background: #fff; color: var(--accent); outline: 1px solid va
 /* Activity: one entry per line. */
 .activity { list-style: none; padding: 0; }
 .activity li { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+
+/* Token settings: a group of checkboxes. */
+fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 0.75rem 1rem; margin: 0; }
+legend { font-weight: 600; padding: 0 0.25rem; }

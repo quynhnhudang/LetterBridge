@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
@@ -26,6 +27,13 @@ Route::redirect('/', '/dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Each person's own API tokens; another person's token ID is a 404.
+    Route::get('/settings/api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
+    Route::post('/settings/api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
+    Route::delete('/settings/api-tokens/{token}', [ApiTokenController::class, 'destroy'])
+        ->name('api-tokens.destroy')
+        ->whereNumber('token');
 
     Route::get('/households/create', [HouseholdController::class, 'create'])
         ->name('households.create')

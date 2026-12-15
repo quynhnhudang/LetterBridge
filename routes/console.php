@@ -22,3 +22,6 @@ Schedule::command('reminders:send')->everyFifteenMinutes()->withoutOverlapping()
 // includes the recipient's address. Keep failed jobs a week, long enough to
 // look into a failure, then delete them.
 Schedule::command('queue:prune-failed', ['--hours' => 168])->daily();
+
+// API tokens stop working after 90 days (D24); delete them a day later.
+Schedule::command('sanctum:prune-expired', ['--hours' => 24])->daily();

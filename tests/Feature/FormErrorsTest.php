@@ -35,6 +35,7 @@ function formFields(): array
         'members/edit' => ['role', 'language', 'timezone', 'member'],
         'documents/create' => ['document'],
         'documents/review' => ['document_type', 'counterparty', 'amount', 'due_date', 'account_reference', 'action_required'],
+        'api-tokens/index' => ['name', 'abilities'],
     ];
 }
 
@@ -51,14 +52,17 @@ function formAfterFailedSubmit(string $formUrl, string $method, string $action, 
 }
 
 /**
- * The opening tag of the form control called $name, or of the "Remove"
- * button, which shows the member form's own error.
+ * The opening tag of the form control called $name, of the "Remove"
+ * button, which shows the member form's own error, or of the fieldset that
+ * groups the token abilities' checkboxes.
  */
 function controlTag(TestResponse $page, string $name): string
 {
-    $pattern = $name === 'member'
-        ? '/<button\b[^>]*class="danger"[^>]*>/'
-        : '/<(?:input|select|textarea)\b[^>]*\bname="'.preg_quote($name, '/').'"[^>]*>/';
+    $pattern = match ($name) {
+        'member' => '/<button\b[^>]*class="danger"[^>]*>/',
+        'abilities' => '/<fieldset\b[^>]*>/',
+        default => '/<(?:input|select|textarea)\b[^>]*\bname="'.preg_quote($name, '/').'"[^>]*>/',
+    };
 
     preg_match($pattern, (string) $page->getContent(), $match);
 
@@ -154,6 +158,15 @@ it('links errors to their fields on the review form', function (): void {
     ]);
 
     expectErrorsLinked($page, formFields()['documents/review']);
+});
+
+it('links errors to their fields on the API token form', function (): void {
+    [, $member] = householdWith(HouseholdRole::Member);
+    $this->actingAs($member);
+
+    $page = formAfterFailedSubmit(route('api-tokens.index'), 'POST', route('api-tokens.store'));
+
+    expectErrorsLinked($page, formFields()['api-tokens/index']);
 });
 
 it('does not mark fields as invalid when there are no errors', function (): void {

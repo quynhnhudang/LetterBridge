@@ -162,6 +162,7 @@ return [
     'uuid' => 'El campo :attribute debe ser un UUID válido.',
     'custom' => [],
     'attributes' => [
+        'abilities' => 'permisos',
         'account_reference' => 'número de cuenta o de referencia',
         'action_required' => 'qué hay que hacer',
         'amount' => 'importe',

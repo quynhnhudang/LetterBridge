@@ -15,7 +15,8 @@ reopened. Members get email reminders 7 days and 1 day before each deadline,
 and a short summary of each confirmed letter in their own language; Helpers
 can see everything that happened in the household. The interface is in
 English, Vietnamese and Spanish (machine translations, marked for review).
-The API comes next. See [docs/PROGRESS.md](docs/PROGRESS.md).
+Members can also read and update their deadlines through a small token-based
+API ([docs/API.md](docs/API.md)). See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why I built it
 
@@ -24,7 +25,7 @@ The API comes next. See [docs/PROGRESS.md](docs/PROGRESS.md).
 ## Stack
 
 PHP 8.5 · Laravel 13 · MySQL 8.4 · Laravel Sail (Docker) with Mailpit ·
-Laravel's database queue · Blade with htmx · Laravel Fortify · libsodium ·
+Laravel's database queue · Blade with htmx · Laravel Fortify · Laravel Sanctum (API tokens) · libsodium ·
 Poppler (pdftotext) and Tesseract OCR · Pest · PHPStan with Larastan · Pint ·
 GitHub Actions.
 
@@ -63,7 +64,7 @@ so code changes apply without restarting it. Watch it with
 `./vendor/bin/sail logs -f queue`.
 
 Updating an existing checkout? Run `./vendor/bin/sail up -d` (to create the
-queue and scheduler containers), `./vendor/bin/sail artisan migrate`, `./vendor/bin/sail npm install`
+queue and scheduler containers), `./vendor/bin/sail composer install`, `./vendor/bin/sail artisan migrate`, `./vendor/bin/sail npm install`
 and `./vendor/bin/sail npm run build`.
 
 A `scheduler` container runs scheduled commands (`php artisan schedule:work`),
@@ -125,7 +126,7 @@ CI runs all three on every pull request (`.github/workflows/ci.yml`).
 | `lang/` | Translations and their review status. See [lang/README.md](lang/README.md). |
 | `app/Activity` | Append-only activity log. |
 | `app/Policies` | Who may see and change what. Outsiders always get a 404. |
-| `docs/` | Progress, threat model and architecture decision records. |
+| `docs/` | Progress, threat model, the API guide and architecture decision records. |
 
 ## Data
 

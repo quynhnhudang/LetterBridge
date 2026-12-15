@@ -52,10 +52,11 @@
 - Deadline reminders (D15–D18): every member with reminders on gets an email 7 days and 1 day before each open deadline, at 08:00 in their own time zone, in their language. `reminders:send` runs every 15 minutes, claims each reminder once (`reminder_deliveries`) and queues it; a reminder more than 24 hours late is skipped. The email holds only the kind of letter, the due date, the household's name and a link. A Helper can turn a member's reminders off on the member's settings page; the household page shows "Reminders off". See [ADR 0008](adr/0008-reminder-delivery.md).
 - Summaries for Members (D27): a confirmed letter's page starts with a short "In short" summary ("Sample Power Co. sent a bill. Pay $87.12 by January 15, 2027. It is still to do."), in the reader's household language. It is built only from the confirmed deadline and fixed sentences, with no AI and no letter text, and its 23 sentences are marked "machine" in Vietnamese and Spanish like every other string.
 - Activity page for Helpers (D25): `/households/{household}/activity` lists what happened, newest first, 50 entries a page, as one plain sentence each ("Linh uploaded a letter.") in the Helper's language, with the time in the household's time zone. It links to the letter, deadline or person when they still exist. It shows no IP addresses and none of the recorded values, and people who have left the household appear only as "someone who has left". Members get 403 and outsiders 404.
+- API (D22–D24): Laravel Sanctum, installed with `php artisan install:api`. Any member creates personal access tokens on the API tokens page (`obligations:read`, `obligations:write`), sees each once, and can revoke it; tokens expire after 90 days and are deleted a day later. `/api/v1` lists households, lists and shows deadlines, marks them done or (Helpers) dismissed, and shows a letter's status, under the same policies as the web pages. See [docs/API.md](API.md) and [ADR 0009](adr/0009-api-tokens.md).
 
 ## Next
 
-Phase 3B, continued: the API (Sanctum tokens).
+Phase 3B review, then Phase 4.
 
 ## Known issues
 
@@ -143,6 +144,12 @@ Phase 3B, continued: the API (Sanctum tokens).
 | The activity page names people who are no longer in the household only as "someone who has left", with no link | Someone who left, or was removed, should not stay on display to the household; the log itself still holds their user ID | `ActivityFeed` |
 | The activity page shows none of the recorded values (page counts, file sizes, MIME types, round numbers), only the role for invitations and joins | Plain sentences are what Helpers need; the values stay in the log for investigating problems | `ActivityFeed` |
 | The activity page pages with "Newer" and "Older" links (`simplePaginate`) | No count query over the whole log, and no page numbers to explain | `ActivityController` |
+| The API accepts tokens only (`sanctum.guard` is `[]`) | Sanctum's default also accepts the web session, which would let any logged-in page call the API with the person's cookies, and treats such a session as having every ability | [ADR 0009](adr/0009-api-tokens.md) |
+| Every API 404 is `{"message": "Not found."}` | Laravel's own message for a missing record names the model and ID, which differs from a denied record's, so outsiders could tell which IDs exist | `bootstrap/app.php` |
+| A new token is shown in the response that creates it, not flashed through the session | Sessions are stored in the database unencrypted | `ApiTokenController::store` |
+| The API returns the same deadline facts as the deadlines page (sender, amount, last 4 of the account) | D23 limits the API to deadlines; these are the deadline's own fields (D8), not letter text or extracted values | `ObligationResource` |
+| 60 API requests a minute per token | Enough for scripts; one runaway script does not block a person's other tokens | `AppServiceProvider` |
+| `laravel/framework` kept at 13.46.0 when adding Sanctum | `install:api` also upgraded the framework to 13.47.0; only Sanctum was approved, so the lock file was restored and only Sanctum added | `composer.lock` |
 | Labels for letter types come from one place (`App\Translation\Labels`) | The review page, the deadlines page and the reminder email had to show the same words | `app/Translation/Labels.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 

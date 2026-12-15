@@ -217,6 +217,68 @@ describe('another household\'s activity', function (): void {
     });
 });
 
+describe('another household through the API', function (): void {
+    beforeEach(function (): void {
+        $this->theirObligation = Obligation::factory()->for($this->theirs)->create(['account_last4' => '7731']);
+        $this->token = $this->me->createToken('test', ['obligations:read', 'obligations:write'], now()->addDay())->plainTextToken;
+    });
+
+    it('cannot list, read or change their deadlines, through their URL or ours', function (): void {
+        $requests = [
+            ['GET', route('api.households.obligations.index', $this->theirs)],
+            ['GET', route('api.households.obligations.show', [$this->theirs, $this->theirObligation])],
+            ['GET', route('api.households.obligations.show', [$this->ours, $this->theirObligation])],
+            ['POST', route('api.households.obligations.done', [$this->theirs, $this->theirObligation])],
+            ['POST', route('api.households.obligations.done', [$this->ours, $this->theirObligation])],
+            ['POST', route('api.households.obligations.dismiss', [$this->theirs, $this->theirObligation])],
+            ['POST', route('api.households.obligations.dismiss', [$this->ours, $this->theirObligation])],
+        ];
+
+        foreach ($requests as [$method, $uri]) {
+            app('auth')->forgetGuards();
+            $this->withToken($this->token)->json($method, $uri)->assertNotFound();
+        }
+
+        expect($this->theirObligation->refresh()->status)->toBe(ObligationStatus::Open)
+            ->and(ActivityLog::query()->where('subject_id', $this->theirObligation->id)->count())->toBe(0);
+    });
+
+    it('answers exactly like a household, deadline or letter that does not exist', function (): void {
+        config(['app.debug' => false]);
+        $missing = '01a27779-0000-7000-8000-000000000000';
+
+        $pairs = [
+            [route('api.households.obligations.index', $this->theirs), route('api.households.obligations.index', $missing)],
+            [route('api.households.obligations.show', [$this->ours, $this->theirObligation]), route('api.households.obligations.show', [$this->ours, $missing])],
+            [route('api.households.documents.show', [$this->ours, $this->theirDocument]), route('api.households.documents.show', [$this->ours, $missing])],
+        ];
+
+        foreach ($pairs as [$theirs, $nowhere]) {
+            app('auth')->forgetGuards();
+            $theirResponse = $this->withToken($this->token)->getJson($theirs);
+            app('auth')->forgetGuards();
+            $missingResponse = $this->withToken($this->token)->getJson($nowhere);
+
+            expect($theirResponse->status())->toBe(404)
+                ->and($missingResponse->status())->toBe(404)
+                ->and($theirResponse->getContent())->toBe($missingResponse->getContent())
+                ->and($theirResponse->json())->toBe(['message' => 'Not found.']);
+        }
+    });
+
+    it('cannot read their letters\' status, through their URL or ours', function (): void {
+        $this->withToken($this->token)->getJson(route('api.households.documents.show', [$this->theirs, $this->theirDocument]))->assertNotFound();
+        app('auth')->forgetGuards();
+        $this->withToken($this->token)->getJson(route('api.households.documents.show', [$this->ours, $this->theirDocument]))->assertNotFound();
+    });
+
+    it('does not list their household or their deadlines among ours', function (): void {
+        $this->withToken($this->token)->getJson(route('api.households.index'))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->ours->id);
+        app('auth')->forgetGuards();
+        $this->withToken($this->token)->getJson(route('api.households.obligations.index', $this->ours))->assertOk()->assertDontSee('7731');
+    });
+});
+
 describe('mixing IDs between households', function (): void {
     it('cannot edit their member through our household URL', function (): void {
         $this->get(route('households.members.edit', [$this->ours, $this->theirMember]))->assertNotFound();
@@ -267,6 +329,11 @@ it('covers every route that takes a household', function (): void {
         'households.obligations.done',
         'households.obligations.dismiss',
         'households.activity.index',
+        'api.households.obligations.index',
+        'api.households.obligations.show',
+        'api.households.obligations.done',
+        'api.households.obligations.dismiss',
+        'api.households.documents.show',
     ];
 
     $householdRoutes = collect(app('router')->getRoutes()->getRoutes())

@@ -162,6 +162,7 @@ return [
     'uuid' => ':Attribute phải là một UUID hợp lệ.',
     'custom' => [],
     'attributes' => [
+        'abilities' => 'quyền',
         'account_reference' => 'số tài khoản hoặc số tham chiếu',
         'action_required' => 'việc cần làm',
         'amount' => 'số tiền',

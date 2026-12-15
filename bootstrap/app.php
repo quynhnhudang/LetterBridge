@@ -9,18 +9,27 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [SetLocale::class]);
+
+        // Sanctum's token ability checks, used in routes/api.php.
+        $middleware->alias([
+            'abilities' => CheckAbilities::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Log only safe details of a failed query (docs/SECURITY.md, Logging).
@@ -40,6 +49,17 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return response()->noContent(Response::HTTP_UNAUTHORIZED)->header('HX-Redirect', route('login'));
+        });
+
+        // Every API 404 has the same body. Otherwise a missing record ("No query
+        // results for model…") and another household's record (denied as not
+        // found) would answer differently, telling outsiders which IDs exist.
+        $exceptions->render(function (HttpExceptionInterface $exception, Request $request): ?JsonResponse {
+            if (! $request->is('api/*') || $exception->getStatusCode() !== Response::HTTP_NOT_FOUND) {
+                return null;
+            }
+
+            return response()->json(['message' => 'Not found.'], Response::HTTP_NOT_FOUND);
         });
 
         $exceptions->shouldRenderJsonWhen(

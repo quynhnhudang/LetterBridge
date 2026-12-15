@@ -84,6 +84,8 @@ final class ActivityFeed
             ActivityAction::DocumentReopened => __(':actor reopened a letter for review.', $replace),
             ActivityAction::ObligationDone => __(':actor marked a deadline done.', $replace),
             ActivityAction::ObligationDismissed => __(':actor dismissed a deadline.', $replace),
+            ActivityAction::TokenCreated => __(':actor created an API token.', $replace),
+            ActivityAction::TokenRevoked => __(':actor revoked an API token.', $replace),
         };
     }
 

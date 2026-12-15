@@ -21,4 +21,6 @@ enum ActivityAction: string
     case DocumentReopened = 'document.reopened';
     case ObligationDone = 'obligation.done';
     case ObligationDismissed = 'obligation.dismissed';
+    case TokenCreated = 'token.created';
+    case TokenRevoked = 'token.revoked';
 }

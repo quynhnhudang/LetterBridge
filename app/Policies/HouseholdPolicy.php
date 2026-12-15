@@ -34,6 +34,20 @@ final class HouseholdPolicy
         return $this->view($user, $household);
     }
 
+    /**
+     * The activity page shows what everyone in the household did, so only Helpers see it.
+     */
+    public function viewActivity(User $user, Household $household): Response
+    {
+        if (! $household->hasMember($user)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $household->hasHelper($user)
+            ? Response::allow()
+            : Response::deny(__('Only Helpers can see the household\'s activity.'));
+    }
+
     public function manageMembers(User $user, Household $household): Response
     {
         if (! $household->hasMember($user)) {

@@ -51,10 +51,11 @@
 - Failed queue jobs are deleted after a week (`queue:prune-failed --hours=168`, daily), because a failed email's payload holds the recipient's address.
 - Deadline reminders (D15–D18): every member with reminders on gets an email 7 days and 1 day before each open deadline, at 08:00 in their own time zone, in their language. `reminders:send` runs every 15 minutes, claims each reminder once (`reminder_deliveries`) and queues it; a reminder more than 24 hours late is skipped. The email holds only the kind of letter, the due date, the household's name and a link. A Helper can turn a member's reminders off on the member's settings page; the household page shows "Reminders off". See [ADR 0008](adr/0008-reminder-delivery.md).
 - Summaries for Members (D27): a confirmed letter's page starts with a short "In short" summary ("Sample Power Co. sent a bill. Pay $87.12 by January 15, 2027. It is still to do."), in the reader's household language. It is built only from the confirmed deadline and fixed sentences, with no AI and no letter text, and its 23 sentences are marked "machine" in Vietnamese and Spanish like every other string.
+- Activity page for Helpers (D25): `/households/{household}/activity` lists what happened, newest first, 50 entries a page, as one plain sentence each ("Linh uploaded a letter.") in the Helper's language, with the time in the household's time zone. It links to the letter, deadline or person when they still exist. It shows no IP addresses and none of the recorded values, and people who have left the household appear only as "someone who has left". Members get 403 and outsiders 404.
 
 ## Next
 
-Phase 3B, continued: the activity page for Helpers, and the API.
+Phase 3B, continued: the API (Sanctum tokens).
 
 ## Known issues
 
@@ -139,6 +140,9 @@ Phase 3B, continued: the activity page for Helpers, and the API.
 | The summary is in the reader's household language, which can differ from the page's; it carries its own `lang` attribute and, if the page does not already show it, its own machine-translation note | D27 asks for the member's language; screen readers need `lang` to pick the right voice | `documents/show.blade.php`, `LetterSummary` |
 | The summary leaves out the confirmed "what needs to be done" | It is in the letter's language, not the reader's, and D27 allows only confirmed values and templates | `LetterSummary` |
 | Helpers see the summary too, in their own language | It shows them what Members read | `DocumentController::show` |
+| The activity page names people who are no longer in the household only as "someone who has left", with no link | Someone who left, or was removed, should not stay on display to the household; the log itself still holds their user ID | `ActivityFeed` |
+| The activity page shows none of the recorded values (page counts, file sizes, MIME types, round numbers), only the role for invitations and joins | Plain sentences are what Helpers need; the values stay in the log for investigating problems | `ActivityFeed` |
+| The activity page pages with "Newer" and "Older" links (`simplePaginate`) | No count query over the whole log, and no page numbers to explain | `ActivityController` |
 | Labels for letter types come from one place (`App\Translation\Labels`) | The review page, the deadlines page and the reminder email had to show the same words | `app/Translation/Labels.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
@@ -149,7 +153,6 @@ Phase 3B, continued: the activity page for Helpers, and the API.
 - Revoking and resending invitations.
 - Vault master-key rotation (re-wrap file keys under a new key; the `v1:` prefix leaves room for this).
 - A MySQL trigger that refuses UPDATE and DELETE on `activity_log`, closing the raw-query gap. Triggers do not fire for `TRUNCATE`, so the application's database user would also need to lose the `DROP` privilege (which `TRUNCATE` requires).
-- An activity page for Helpers (Phase 3B).
 - A retention policy for the activity log (D25): how long entries are kept, and how they are removed without breaking the append-only rule.
 - Removing PDF metadata (author, creator) on upload.
 - Deleting documents by destroying their wrapped key ("crypto-shredding").

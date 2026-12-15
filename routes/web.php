@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AcceptInvitationController;
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
@@ -101,6 +102,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::post('/obligations/{obligation}/dismiss', [ObligationController::class, 'dismiss'])
                 ->name('obligations.dismiss')
                 ->can('dismiss', 'obligation');
+
+            Route::get('/activity', ActivityController::class)
+                ->name('activity.index')
+                ->can('viewActivity', 'household');
         });
 });
 

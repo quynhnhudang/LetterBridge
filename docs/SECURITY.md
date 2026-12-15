@@ -108,6 +108,11 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 - The summary on a letter's page uses only the confirmed deadline's unencrypted fields (type, sender, amount, due date, status) and fixed translated sentences. It decrypts nothing and never shows letter text.
 - The sender's name comes from a letter, so an attacker can choose it. The summary is output through Blade's `{{ }}`, and a test checks that HTML in a sender's name arrives escaped.
 
+### Activity page (Phase 3B)
+- Only Helpers may see a household's activity (Members get 403, outsiders 404), and the query is limited to that household's rows. Isolation tests cover both.
+- It shows who did what and when, never the IP address (D25), the metadata values, file names or letter content. Links appear only for records that still exist in the same household.
+- Names are people's own choice, so they are escaped like any other text; a test checks this.
+
 ### Abuse limits
 - Uploads: 30 per user per hour. Invitations: 20 per user per hour.
 - Reading: 10 pages per document, a time limit per tool and per job, and one job per document.

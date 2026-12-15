@@ -126,3 +126,7 @@ textarea { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--line);
 button.secondary { background: #fff; color: var(--accent); outline: 1px solid var(--accent); }
 
 .translation-note { font-size: 0.9rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 0.6rem; }
+
+/* Activity: one entry per line. */
+.activity { list-style: none; padding: 0; }
+.activity li { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }

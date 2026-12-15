@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Activity\ActivityAction;
 use App\Models\ActivityLog;
 use App\Models\Document;
 use App\Models\HouseholdInvitation;
@@ -201,6 +202,21 @@ describe('another household\'s deadlines', function (): void {
     });
 });
 
+describe('another household\'s activity', function (): void {
+    it('cannot be seen', function (): void {
+        $this->get(route('households.activity.index', $this->theirs))->assertNotFound();
+    });
+
+    it('does not appear in ours', function (): void {
+        ActivityLog::create([
+            'household_id' => $this->theirs->id, 'actor_id' => null, 'action' => ActivityAction::ObligationDismissed,
+            'subject_type' => 'Obligation', 'subject_id' => 'theirs', 'ip' => null,
+        ]);
+
+        $this->get(route('households.activity.index', $this->ours))->assertOk()->assertDontSee('dismissed a deadline');
+    });
+});
+
 describe('mixing IDs between households', function (): void {
     it('cannot edit their member through our household URL', function (): void {
         $this->get(route('households.members.edit', [$this->ours, $this->theirMember]))->assertNotFound();
@@ -226,6 +242,7 @@ it('still lets us reach our own household\'s pages and documents', function (): 
     $this->get(route('households.documents.show', [$this->ours, $this->ourDocument]))->assertOk();
     $this->get(route('households.documents.status', [$this->ours, $this->ourDocument]))->assertOk();
     $this->get(route('households.obligations.index', $this->ours))->assertOk();
+    $this->get(route('households.activity.index', $this->ours))->assertOk();
     $this->get(route('households.members.edit', [$this->ours, $this->ours->memberFor($this->me)]))->assertOk();
 });
 
@@ -249,6 +266,7 @@ it('covers every route that takes a household', function (): void {
         'households.obligations.index',
         'households.obligations.done',
         'households.obligations.dismiss',
+        'households.activity.index',
     ];
 
     $householdRoutes = collect(app('router')->getRoutes()->getRoutes())

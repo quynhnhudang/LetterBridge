@@ -1,7 +1,12 @@
 <x-layout :title="$household->name">
     <p class="muted">{{ __('Time zone') }}: {{ $household->timezone }}</p>
 
-    <p><a href="{{ route('households.obligations.index', $household) }}">{{ __('See deadlines') }}</a></p>
+    <p>
+        <a href="{{ route('households.obligations.index', $household) }}">{{ __('See deadlines') }}</a>
+        @can('viewActivity', $household)
+            · <a href="{{ route('households.activity.index', $household) }}">{{ __('See activity') }}</a>
+        @endcan
+    </p>
 
     <h2>{{ __('Letters') }}</h2>
     <p><a href="{{ route('households.documents.create', $household) }}">{{ __('Upload a letter') }}</a></p>

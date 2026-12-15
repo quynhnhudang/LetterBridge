@@ -33,4 +33,20 @@ interface DocumentVault
     public function decrypt(VaultEntry $entry, string $documentId): Generator;
 
     public function delete(VaultEntry $entry): void;
+
+    /**
+     * Encrypts text taken from the document (a page's text, or later an
+     * extracted value) with the document's own file key. The purpose names
+     * what the text is, such as "page:1", and is bound into the encryption
+     * together with the document ID, so the result only decrypts for that
+     * document and that purpose.
+     *
+     * @throws DecryptionFailed if the document's file key cannot be unwrapped
+     */
+    public function encryptText(VaultEntry $entry, string $documentId, string $purpose, string $text): string;
+
+    /**
+     * @throws DecryptionFailed if the key, document, purpose or ciphertext does not match
+     */
+    public function decryptText(VaultEntry $entry, string $documentId, string $purpose, string $ciphertext): string;
 }

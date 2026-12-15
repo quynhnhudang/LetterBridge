@@ -36,6 +36,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - The file key is wrapped with `LETTERBRIDGE_VAULT_KEY`, using the document ID as associated data. A wrapped key copied onto another document fails to unwrap.
 - A changed byte, a missing final chunk, or appended data all fail decryption.
 - Files live in `storage/app/private/vault` (outside `public/`, ignored by Git), with mode 0600.
+- Text read from a document is encrypted with that document's own file key (XChaCha20-Poly1305, a fresh nonce each time), not with `APP_KEY` ([ADR 0005](adr/0005-encrypt-extracted-text-with-the-file-key.md)). The document ID and the text's purpose (such as `page:1`) are associated data, so text moved to another page or document fails to decrypt.
 - `original_name` is encrypted with Laravel's `encrypted` cast (AES-256-CBC with HMAC, keyed by `APP_KEY`).
 - Files are decrypted only in `DocumentDownloadController`, after authorization, and streamed with `Content-Disposition: attachment`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 

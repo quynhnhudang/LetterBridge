@@ -22,6 +22,10 @@ use Throwable;
  * Vault file layout: [1 byte format version][24 byte stream header][chunks...]
  * Wrapped key layout: "v1:" + base64(24 byte nonce + encrypted file key)
  *
+ * Text taken from a document (page text, extracted values) is encrypted with
+ * the same file key, see docs/adr/0005-encrypt-extracted-text-with-the-file-key.md:
+ * Encrypted text layout: "t1:" + base64(24 byte nonce + ciphertext)
+ *
  * This class uses only PHP and sodium, so it can be unit-tested without Laravel.
  */
 final readonly class SodiumDocumentVault implements DocumentVault
@@ -29,6 +33,8 @@ final readonly class SodiumDocumentVault implements DocumentVault
     private const string FORMAT_VERSION = "\x01";
 
     private const string KEY_PREFIX = 'v1:';
+
+    private const string TEXT_PREFIX = 't1:';
 
     private const int CHUNK_BYTES = 65_536;
 
@@ -192,6 +198,57 @@ final readonly class SodiumDocumentVault implements DocumentVault
         }
     }
 
+    public function encryptText(VaultEntry $entry, string $documentId, string $purpose, #[SensitiveParameter] string $text): string
+    {
+        $fileKey = $this->unwrap($entry->wrappedKey, $documentId);
+
+        try {
+            $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+            $ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(
+                $text,
+                $this->textAssociatedData($documentId, $purpose),
+                $nonce,
+                $fileKey,
+            );
+        } finally {
+            sodium_memzero($fileKey);
+        }
+
+        return self::TEXT_PREFIX.base64_encode($nonce.$ciphertext);
+    }
+
+    public function decryptText(VaultEntry $entry, string $documentId, string $purpose, string $ciphertext): string
+    {
+        if (! str_starts_with($ciphertext, self::TEXT_PREFIX)) {
+            throw DecryptionFailed::text();
+        }
+
+        $decoded = base64_decode(substr($ciphertext, strlen(self::TEXT_PREFIX)), strict: true);
+
+        if ($decoded === false || strlen($decoded) < SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES + SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_ABYTES) {
+            throw DecryptionFailed::text();
+        }
+
+        $fileKey = $this->unwrap($entry->wrappedKey, $documentId);
+
+        try {
+            $text = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(
+                substr($decoded, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES),
+                $this->textAssociatedData($documentId, $purpose),
+                substr($decoded, 0, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES),
+                $fileKey,
+            );
+        } finally {
+            sodium_memzero($fileKey);
+        }
+
+        if ($text === false) {
+            throw DecryptionFailed::text();
+        }
+
+        return $text;
+    }
+
     private function wrap(#[SensitiveParameter] string $fileKey, string $documentId): string
     {
         $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
@@ -234,6 +291,15 @@ final readonly class SodiumDocumentVault implements DocumentVault
     private function associatedData(string $documentId): string
     {
         return 'letterbridge-document:'.$documentId;
+    }
+
+    /**
+     * A document ID is a UUID, which never contains ":", so the document ID
+     * and purpose cannot run into each other.
+     */
+    private function textAssociatedData(string $documentId, string $purpose): string
+    {
+        return 'letterbridge-text:'.$documentId.':'.$purpose;
     }
 
     private function absolutePath(string $relativePath): string

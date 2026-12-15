@@ -23,4 +23,9 @@ final class DecryptionFailed extends VaultException
     {
         return new self('The encrypted file ended early: it was cut short.');
     }
+
+    public static function text(): self
+    {
+        return new self('The encrypted text failed its integrity check: it was changed or belongs to another document or purpose.');
+    }
 }

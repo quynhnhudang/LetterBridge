@@ -180,3 +180,80 @@ it('deletes the encrypted file', function (): void {
 
     expect(file_exists(vaultFile($this, $entry)))->toBeFalse();
 });
+
+describe('text', function (): void {
+    beforeEach(function (): void {
+        $this->entry = $this->vault->encrypt(plaintextFile('the letter'), DOCUMENT_ID);
+    });
+
+    it('decrypts exactly the text it encrypted', function (string $text): void {
+        $ciphertext = $this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', $text);
+
+        expect($this->vault->decryptText($this->entry, DOCUMENT_ID, 'page:1', $ciphertext))->toBe($text);
+    })->with([
+        'empty' => '',
+        'English' => 'Amount due: $123.45. Due December 22.',
+        'Vietnamese' => 'Hạn chót thanh toán: 22 tháng 12',
+        'long' => str_repeat("Fecha de vencimiento: 22 de diciembre.\n", 2_000),
+    ]);
+
+    it('writes versioned ciphertext that does not contain the text', function (): void {
+        $ciphertext = $this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'Account TEST-0000-0000');
+
+        expect($ciphertext)->toStartWith('t1:')
+            ->and($ciphertext)->not->toContain('TEST-0000')
+            ->and(base64_decode(substr($ciphertext, 3), true))->not->toContain('TEST-0000');
+    });
+
+    it('uses a fresh nonce every time', function (): void {
+        expect($this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'same'))
+            ->not->toBe($this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'same'));
+    });
+
+    it('will not decrypt text moved to another page', function (): void {
+        $ciphertext = $this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'page one');
+
+        $this->vault->decryptText($this->entry, DOCUMENT_ID, 'page:2', $ciphertext);
+    })->throws(DecryptionFailed::class, 'another document or purpose');
+
+    it('will not decrypt text moved to another document, even with that document\'s key', function (): void {
+        $ciphertext = $this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'mine');
+        $other = $this->vault->encrypt(plaintextFile('another letter'), OTHER_DOCUMENT_ID);
+
+        $this->vault->decryptText($other, OTHER_DOCUMENT_ID, 'page:1', $ciphertext);
+    })->throws(DecryptionFailed::class);
+
+    it('detects a changed byte', function (): void {
+        $ciphertext = $this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'hello there');
+        $bytes = (string) base64_decode(substr($ciphertext, 3), true);
+        $bytes[30] = $bytes[30] ^ "\x01";
+
+        $this->vault->decryptText($this->entry, DOCUMENT_ID, 'page:1', 't1:'.base64_encode($bytes));
+    })->throws(DecryptionFailed::class);
+
+    it('rejects ciphertext that is not in its format', function (string $ciphertext): void {
+        $this->vault->decryptText($this->entry, DOCUMENT_ID, 'page:1', $ciphertext);
+    })->with([
+        'no version' => 'aGVsbG8=',
+        'wrong version' => 't2:aGVsbG8=',
+        'not base64' => 't1:***',
+        'too short' => 't1:'.base64_encode(random_bytes(30)),
+    ])->throws(DecryptionFailed::class);
+
+    it('cannot be decrypted with a different master key', function (): void {
+        $ciphertext = $this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'hello');
+        $otherVault = new SodiumDocumentVault(random_bytes(32), $this->directory);
+
+        $otherVault->decryptText($this->entry, DOCUMENT_ID, 'page:1', $ciphertext);
+    })->throws(DecryptionFailed::class, 'unwrapped');
+
+    it('is encrypted with the file key, not the master key', function (): void {
+        $ciphertext = $this->vault->encryptText($this->entry, DOCUMENT_ID, 'page:1', 'hello');
+        // Re-encrypting the file gives the same document a new file key under
+        // the same master key; text from the old key must not decrypt with it.
+        $this->vault->delete($this->entry);
+        $reEncrypted = $this->vault->encrypt(plaintextFile('the letter'), DOCUMENT_ID);
+
+        $this->vault->decryptText($reEncrypted, DOCUMENT_ID, 'page:1', $ciphertext);
+    })->throws(DecryptionFailed::class, 'another document or purpose');
+});

@@ -22,6 +22,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Letterbridge\Domain\Document\DocumentStatus;
+use Letterbridge\Domain\Extraction\FieldName;
 use Letterbridge\Domain\Household\HouseholdRole;
 use Letterbridge\Domain\Language;
 use Letterbridge\Domain\Obligation\ObligationStatus;
@@ -99,17 +100,17 @@ final class DemoSeeder extends Seeder
         $household = $this->household($helper, $member);
 
         // Confirmed, with an open deadline: a Vietnamese bill the Member photographed.
-        $this->confirmAs($helper, $this->uploadAndRead($household, $member, $this->letter('vi-hoa-don-dien.png'), 'hoa-don-dien.png'));
+        $this->confirmAs($helper, $this->uploadAndRead($household, $member, $this->letter('vi-hoa-don-dien.png'), 'hoa-don-dien.png'), 12);
 
         // Waiting for a Helper to check what was found.
         $this->uploadAndRead($household, $helper, $this->letter('en-electric-bill.pdf'), 'electric-bill.pdf');
 
         // Confirmed, then paid: the Member marked it done.
-        $paid = $this->confirmAs($helper, $this->uploadAndRead($household, $helper, $this->letter('en-water-bill-no-year.pdf'), 'water-bill.pdf'));
+        $paid = $this->confirmAs($helper, $this->uploadAndRead($household, $helper, $this->letter('en-water-bill-no-year.pdf'), 'water-bill.pdf'), 5);
         $this->as($member, fn (): bool => $this->changeStatus->handle($paid, ObligationStatus::Done, $member));
 
         // Confirmed, then dismissed by the Helper.
-        $dismissed = $this->confirmAs($helper, $this->uploadAndRead($household, $helper, $this->letter('en-school-form.pdf'), 'school-form.pdf'));
+        $dismissed = $this->confirmAs($helper, $this->uploadAndRead($household, $helper, $this->letter('en-school-form.pdf'), 'school-form.pdf'), 20);
         $this->as($helper, fn (): bool => $this->changeStatus->handle($dismissed, ObligationStatus::Dismissed, $helper));
 
         // Failed on our side: reading started, then the job gave up, as when a tool crashes.
@@ -206,10 +207,16 @@ final class DemoSeeder extends Seeder
         return $document->refresh();
     }
 
-    /** Confirms what the software found, as a Helper pressing "Confirm" without changes would. */
-    private function confirmAs(User $helper, Document $document): Obligation
+    /**
+     * Confirms what the software found, except the due date: the sample
+     * letters' dates are fixed, so the Helper corrects it to $dueInDays days
+     * from today in the household's time zone, and the demo never looks out
+     * of date. The review records that as a correction.
+     */
+    private function confirmAs(User $helper, Document $document, int $dueInDays): Obligation
     {
         $answers = array_map(fn (ReviewField $field): ?string => $field->value, $this->loadReview->for($document)['fields']);
+        $answers[FieldName::DueDate->value] = now($document->household->timezone)->addDays($dueInDays)->toDateString();
 
         return $this->as($helper, fn () => $this->confirm->handle($document, $helper, $answers))
             ?? throw new LogicException("Demo letter {$document->id} was not ready for review.");

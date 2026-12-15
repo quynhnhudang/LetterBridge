@@ -73,7 +73,6 @@ Phase 4 (AI processing, off by default) is planned and not started. Its plan com
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
 - At phone width, the header's links wrap onto a second line, most visibly in Vietnamese ("Mã truy cập API"). Found while taking the Phase 5 screenshots; not fixed, because Phase 5 changes no behaviour.
 - The "In short" summary box has extra space above its heading. Cosmetic; found in Phase 5, not fixed.
-- The demo deadlines keep the sample letters' fixed dates (January and February 2027), so after those dates they show as past.
 - Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)
@@ -163,6 +162,7 @@ Phase 4 (AI processing, off by default) is planned and not started. Its plan com
 | 60 API requests a minute per token | Enough for scripts; one runaway script does not block a person's other tokens | `AppServiceProvider` |
 | `laravel/framework` kept at 13.46.0 when adding Sanctum | `install:api` also upgraded the framework to 13.47.0; only Sanctum was approved, so the lock file was restored and only Sanctum added | `composer.lock` |
 | The demo seeder reuses the sample letters in `tests/Fixtures/letters` and keeps one letter "waiting to be read" by dropping its reading job | No second copy of the letters; every status can be shown, including one a running queue worker would otherwise move on | `database/seeders/DemoSeeder.php` |
+| The demo deadlines are due 5, 12 and 20 days after the day the seeder runs, in the household's time zone | The sample letters' dates are fixed and would soon be in the past. The Helper's confirmation corrects each due date, so the review records it as a correction, while the letter's text keeps its own date | `DemoSeeder::confirmAs()` |
 | The demo password is published (`letterbridge-demo`) | It is demo data for a local machine; the seeder refuses to run when `APP_ENV=production` | `DemoSeeder` |
 | Labels for letter types come from one place (`App\Translation\Labels`) | The review page, the deadlines page and the reminder email had to show the same words | `app/Translation/Labels.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |

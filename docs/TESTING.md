@@ -1,6 +1,6 @@
 # Testing
 
-598 tests (1,736 assertions) with Pest, plus Pint for code style and PHPStan (level 6, with Larastan) for static analysis. CI runs all three on every pull request and every push to `main` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)), on MySQL 8.4 with the same reading tools as the Sail image.
+599 tests (1,738 assertions) with Pest, plus Pint for code style and PHPStan (level 6, with Larastan) for static analysis. CI runs all three on every pull request and every push to `main` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)), on MySQL 8.4 with the same reading tools as the Sail image.
 
 ## Running them
 
@@ -24,7 +24,7 @@ Feature tests use a separate `testing` database, a fresh one for every test, and
 | Suite | Tests | Covers |
 | --- | --- | --- |
 | Unit (`tests/Unit`) | 203 | The domain core without Laravel: statuses and their transitions, roles and membership rules, money, due dates, the extraction rules (including the ten sample letters as perfect text), reminder times. Also the vault (37 tests: round trips, wrong keys, swapped and damaged files) and image cleaning. |
-| Feature (`tests/Feature`) | 395 | The app through HTTP, jobs and commands: sign-up and login, households and invitations, uploads and downloads, reading, extraction, review and reopening, deadlines, summaries, reminders, the activity page, the API and its tokens, translations, form errors, logging, the demo seeder, and one end-to-end family journey. |
+| Feature (`tests/Feature`) | 396 | The app through HTTP, jobs and commands: sign-up and login, households and invitations, uploads and downloads, reading, extraction, review and reopening, deadlines, summaries, reminders, the activity page, the API and its tokens, translations, form errors, logging, the demo seeder, and one end-to-end family journey. |
 | Real-tool (part of Feature) | 13 | The real `pdfinfo`, `pdftotext`, `pdftoppm` and `tesseract`: a text PDF, a photo, a scanned PDF and a page of speckles, no plaintext files left behind, and the whole pipeline on each sample letter. Every other test fakes the tools. |
 | Isolation (part of Feature) | 32 | [`TenantIsolationTest`](../tests/Feature/TenantIsolationTest.php): someone from another household gets 404 on every household page, form, document, deadline, the activity page and the API, including when they put another household's ID under their own household's URL. A refused retry or download writes nothing to the activity log. |
 

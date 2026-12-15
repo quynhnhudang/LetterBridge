@@ -130,7 +130,6 @@ Limitations:
 - **Extraction accuracy on real letters is unknown.** On the ten sample letters, the rules get 60 of 60 fields right from perfect text (59 of 60 with OCR), but the rules were written alongside those letters, so this does not measure accuracy.
 - **The translations are machine translations** that no person has checked yet, and pages in Vietnamese and Spanish say so.
 - **Not production-ready:** no two-factor authentication, no master-key rotation, one household per person, and no deployment setup.
-- **The demo deadlines have fixed 2027 dates**, taken from the sample letters.
 
 ## License
 

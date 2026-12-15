@@ -5,12 +5,15 @@ declare(strict_types=1);
 use App\Activity\ActivityAction;
 use App\Models\ActivityLog;
 use App\Models\Document;
+use App\Models\FieldReview;
 use App\Models\Household;
 use App\Models\Obligation;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\File;
 use Letterbridge\Domain\Document\DocumentStatus;
+use Letterbridge\Domain\Extraction\ReviewStatus;
 use Letterbridge\Domain\Obligation\ObligationStatus;
 
 /*
@@ -36,15 +39,28 @@ it('creates a demo household with letters at every status', function (): void {
         ->and(Obligation::query()->pluck('status')->map->value->sort()->values()->all())->toBe(['dismissed', 'done', 'open']);
 });
 
-it('confirms what the software found, so the deadline matches the sample letter', function (): void {
+it('confirms what the software found, with the due date moved to a date relative to today', function (): void {
+    // Late in the evening in Los Angeles, when the UTC date is already the next day.
+    $this->travelTo(CarbonImmutable::parse('2031-03-09 23:30', 'America/Los_Angeles'));
     $this->seed(DemoSeeder::class);
 
     $expected = json_decode(File::get(fixture('letters/vi-hoa-don-dien.json')), true)['expected'];
-    $open = Obligation::query()->where('status', ObligationStatus::Open)->with('counterparty')->sole();
+    $open = Obligation::query()->where('status', ObligationStatus::Open)->with(['counterparty', 'review.fields'])->sole();
+    $corrected = $open->review->fields
+        ->filter(fn (FieldReview $field): bool => $field->status === ReviewStatus::Corrected)
+        ->map(fn (FieldReview $field): string => $field->field->value)
+        ->values()->all();
 
     expect($open->counterparty?->name)->toBe($expected['counterparty'])
         ->and($open->amount_cents)->toBe((int) round((float) $expected['amount'] * 100))
-        ->and($open->due_at?->timezone('America/Los_Angeles')->toDateString())->toBe($expected['due_date']);
+        ->and($open->due_at?->timezone('America/Los_Angeles')->toDateString())->toBe('2031-03-21')
+        ->and($corrected)->toBe(['due_date']);
+});
+
+it('gives every demo deadline a due date after today', function (): void {
+    $this->seed(DemoSeeder::class);
+
+    expect(Obligation::query()->get()->every(fn (Obligation $obligation): bool => $obligation->due_at?->isFuture() === true))->toBeTrue();
 });
 
 it('stores the letters encrypted, like any upload', function (): void {

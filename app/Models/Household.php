@@ -48,6 +48,22 @@ final class Household extends Model
         return $this->hasMany(Document::class);
     }
 
+    /**
+     * @return HasMany<Obligation, $this>
+     */
+    public function obligations(): HasMany
+    {
+        return $this->hasMany(Obligation::class);
+    }
+
+    /**
+     * @return HasMany<Counterparty, $this>
+     */
+    public function counterparties(): HasMany
+    {
+        return $this->hasMany(Counterparty::class);
+    }
+
     public function memberFor(User $user): ?HouseholdMember
     {
         return $this->members()->whereBelongsTo($user)->first();

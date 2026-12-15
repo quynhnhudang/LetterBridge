@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Letterbridge\Domain\Document\DocumentStatus;
 use Letterbridge\Domain\Document\ReadFailure;
@@ -35,6 +36,8 @@ use Letterbridge\Domain\Document\ReadFailure;
  * @property-read Household $household
  * @property-read User|null $uploader
  * @property-read Collection<int, DocumentText> $texts
+ * @property-read Extraction|null $extraction
+ * @property-read Obligation|null $obligation
  */
 #[Fillable(['household_id', 'uploaded_by', 'original_name', 'mime', 'size_bytes', 'sha256', 'vault_path', 'wrapped_key', 'status'])]
 #[Hidden(['vault_path', 'wrapped_key'])]
@@ -65,6 +68,22 @@ final class Document extends Model
     public function texts(): HasMany
     {
         return $this->hasMany(DocumentText::class)->orderBy('page');
+    }
+
+    /**
+     * @return HasOne<Extraction, $this>
+     */
+    public function extraction(): HasOne
+    {
+        return $this->hasOne(Extraction::class);
+    }
+
+    /**
+     * @return HasOne<Obligation, $this>
+     */
+    public function obligation(): HasOne
+    {
+        return $this->hasOne(Obligation::class);
     }
 
     /**

@@ -16,4 +16,5 @@ enum ActivityAction: string
     case DocumentRead = 'document.read';
     case DocumentReadFailed = 'document.read_failed';
     case DocumentReadRetried = 'document.read_retried';
+    case DocumentExtracted = 'document.extracted';
 }

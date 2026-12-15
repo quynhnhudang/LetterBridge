@@ -1,4 +1,5 @@
 <x-mail::message>
+<x-mail-translation-note />
 # {{ __('You are invited to :household', ['household' => $householdName]) }}
 
 {{ __(':inviter invited you to join :household on Letterbridge as a :role.', [

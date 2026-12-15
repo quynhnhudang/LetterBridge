@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Mail\HouseholdInvitationMail;
+use App\Models\HouseholdInvitation;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
@@ -294,6 +296,14 @@ describe('the machine-translation note', function (): void {
 
         $this->actingAs(User::factory()->create(['locale' => Language::Vietnamese]))->get('/dashboard')
             ->assertDontSee('translation-note');
+    });
+
+    it('is in emails too, in the reader\'s language', function (): void {
+        File::put($this->langPath.'/review/vi.json', json_encode(['Machine translation, not yet reviewed.' => 'machine']));
+        $invitation = HouseholdInvitation::factory()->create();
+
+        expect((new HouseholdInvitationMail($invitation))->locale('vi')->render())->toContain('Bản dịch máy, chưa được duyệt.</em>')
+            ->and((new HouseholdInvitationMail($invitation))->locale('en')->render())->not->toContain('Machine translation, not yet reviewed.');
     });
 
     it('never shows on English pages', function (): void {

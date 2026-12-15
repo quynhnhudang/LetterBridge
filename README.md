@@ -64,7 +64,7 @@ PHP 8.5 · Laravel 13 · MySQL 8.4 · Laravel Sail (Docker) with Mailpit · data
 You need Docker and Git, with ports 80, 1025, 3306, 5173 and 8025 free (if one is taken, see the [running notes](#running-notes)).
 
 ```sh
-git clone <repository-url> letterbridge && cd letterbridge && cp .env.example .env
+git clone https://github.com/quynhnhudang/LetterBridge letterbridge && cd letterbridge && cp .env.example .env
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/app" -w /app composer:2 install --ignore-platform-reqs --no-scripts
 ./vendor/bin/sail up -d --build
 ./vendor/bin/sail artisan vault:generate-key | head -n 1 | tr -d '\r' >> .env

@@ -8,6 +8,7 @@ use App\Http\Requests\StoreDocumentRequest;
 use App\Models\Document;
 use App\Models\Household;
 use App\Models\User;
+use App\Translation\LetterSummary;
 use App\Uploads\DuplicateDocument;
 use App\Uploads\StoreDocument;
 use App\Uploads\UnreadableImage;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\View\View;
+use Letterbridge\Domain\Document\DocumentStatus;
 
 final class DocumentController extends Controller
 {
@@ -48,9 +50,16 @@ final class DocumentController extends Controller
             ->with('status', __('Uploaded and encrypted.'));
     }
 
-    public function show(Household $household, Document $document): View
+    public function show(Household $household, Document $document, #[CurrentUser] User $user): View
     {
-        return view('documents.show', ['household' => $household, 'document' => $document]);
+        $obligation = $document->status === DocumentStatus::Confirmed ? $document->obligation : null;
+        $reader = $household->memberFor($user);
+
+        return view('documents.show', [
+            'household' => $household,
+            'document' => $document,
+            'summary' => $obligation !== null && $reader !== null ? LetterSummary::for($obligation, $reader) : null,
+        ]);
     }
 
     /**

@@ -104,6 +104,10 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 - Each reminder is claimed once (unique index), and everything is checked again when sending, so a deadline marked done, dismissed or reopened, or a member whose reminders were turned off, gets no reminder.
 - A Helper can turn a member's reminders off; the change goes into `member.updated` with the member's other settings.
 
+### Summaries (Phase 3B)
+- The summary on a letter's page uses only the confirmed deadline's unencrypted fields (type, sender, amount, due date, status) and fixed translated sentences. It decrypts nothing and never shows letter text.
+- The sender's name comes from a letter, so an attacker can choose it. The summary is output through Blade's `{{ }}`, and a test checks that HTML in a sender's name arrives escaped.
+
 ### Abuse limits
 - Uploads: 30 per user per hour. Invitations: 20 per user per hour.
 - Reading: 10 pages per document, a time limit per tool and per job, and one job per document.

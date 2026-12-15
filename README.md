@@ -11,10 +11,10 @@ and scans), and proposes the letter's type, sender, amount, due date, account
 reference and action with rules that point at where each value was found.
 A Helper checks and corrects the proposals, and confirming turns the letter
 into a deadline the household can mark done; a wrong confirmation can be
-reopened. Members get email reminders 7 days and 1 day before each deadline.
-The interface is in English, Vietnamese and Spanish (machine translations,
-marked for review). Summaries for Members, an activity page and the API come
-next. See [docs/PROGRESS.md](docs/PROGRESS.md).
+reopened. Members get email reminders 7 days and 1 day before each deadline,
+and a short summary of each confirmed letter in their own language. The
+interface is in English, Vietnamese and Spanish (machine translations, marked
+for review). An activity page and the API come next. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why I built it
 

@@ -50,10 +50,11 @@
 - Emails in a language with unchecked machine translations carry the same note as pages, in that language, starting with the invitation email.
 - Failed queue jobs are deleted after a week (`queue:prune-failed --hours=168`, daily), because a failed email's payload holds the recipient's address.
 - Deadline reminders (D15–D18): every member with reminders on gets an email 7 days and 1 day before each open deadline, at 08:00 in their own time zone, in their language. `reminders:send` runs every 15 minutes, claims each reminder once (`reminder_deliveries`) and queues it; a reminder more than 24 hours late is skipped. The email holds only the kind of letter, the due date, the household's name and a link. A Helper can turn a member's reminders off on the member's settings page; the household page shows "Reminders off". See [ADR 0008](adr/0008-reminder-delivery.md).
+- Summaries for Members (D27): a confirmed letter's page starts with a short "In short" summary ("Sample Power Co. sent a bill. Pay $87.12 by January 15, 2027. It is still to do."), in the reader's household language. It is built only from the confirmed deadline and fixed sentences, with no AI and no letter text, and its 23 sentences are marked "machine" in Vietnamese and Spanish like every other string.
 
 ## Next
 
-Phase 3B, continued: plain-language summaries for Members, the activity page for Helpers, and the API.
+Phase 3B, continued: the activity page for Helpers, and the API.
 
 ## Known issues
 
@@ -135,6 +136,9 @@ Phase 3B, continued: plain-language summaries for Members, the activity page for
 | Reminders are claimed in `reminder_deliveries` (unique per deadline, member and kind) and checked again when sent (D15–D18) | A late or doubled scheduler run, or a retried job, cannot send a reminder twice, and a deadline marked done stops its queued reminders | [ADR 0008](adr/0008-reminder-delivery.md) |
 | `reminders:send` runs every 15 minutes and looks 9 days ahead | At most 15 minutes after 08:00; 9 days covers the 7-day reminder in any time zone, plus a day's margin | `SendReminders` |
 | Reminders that cannot be sent after 3 tries are not tried again | The delivery stays claimed without `sent_at`; trying again later would soon run into the 24-hour limit anyway | `SendReminder` |
+| The summary is in the reader's household language, which can differ from the page's; it carries its own `lang` attribute and, if the page does not already show it, its own machine-translation note | D27 asks for the member's language; screen readers need `lang` to pick the right voice | `documents/show.blade.php`, `LetterSummary` |
+| The summary leaves out the confirmed "what needs to be done" | It is in the letter's language, not the reader's, and D27 allows only confirmed values and templates | `LetterSummary` |
+| Helpers see the summary too, in their own language | It shows them what Members read | `DocumentController::show` |
 | Labels for letter types come from one place (`App\Translation\Labels`) | The review page, the deadlines page and the reminder email had to show the same words | `app/Translation/Labels.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 

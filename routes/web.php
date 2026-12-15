@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AcceptInvitationController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HouseholdController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MembershipController;
+use App\Models\Household;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,5 +18,42 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('/households/create', [HouseholdController::class, 'create'])
+        ->name('households.create')
+        ->can('create', Household::class);
+
+    Route::post('/households', [HouseholdController::class, 'store'])
+        ->name('households.store')
+        ->can('create', Household::class);
+
+    Route::get('/households/{household}', [HouseholdController::class, 'show'])
+        ->name('households.show')
+        ->can('view', 'household');
+
+    // scopeBindings(): {member} must belong to {household}, or the route returns 404.
+    Route::prefix('/households/{household}')
+        ->name('households.')
+        ->scopeBindings()
+        ->can('manageMembers', 'household')
+        ->group(function (): void {
+            Route::post('/invitations', [InvitationController::class, 'store'])
+                ->name('invitations.store')
+                ->middleware('throttle:invitations');
+
+            Route::get('/members/{member}/edit', [MembershipController::class, 'edit'])->name('members.edit');
+            Route::patch('/members/{member}', [MembershipController::class, 'update'])->name('members.update');
+            Route::delete('/members/{member}', [MembershipController::class, 'destroy'])->name('members.destroy');
+        });
+});
+
+// Reached from the invitation email. Guests may open the link; accepting needs an account.
+Route::middleware('signed')->group(function (): void {
+    Route::get('/invitations/{invitation}', [AcceptInvitationController::class, 'show'])
+        ->name('invitations.show');
+
+    Route::post('/invitations/{invitation}', [AcceptInvitationController::class, 'store'])
+        ->name('invitations.accept')
+        ->middleware(['auth', 'verified']);
 });

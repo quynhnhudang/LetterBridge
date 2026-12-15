@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreInvitationRequest;
+use App\Mail\HouseholdInvitationMail;
+use App\Models\Household;
+use App\Models\HouseholdInvitation;
+use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Mail;
+
+final class InvitationController extends Controller
+{
+    public function store(StoreInvitationRequest $request, Household $household, #[CurrentUser] User $user): RedirectResponse
+    {
+        $invitation = $household->invitations()->create([
+            ...$request->validated(),
+            'email' => $request->string('email')->lower()->toString(),
+            'invited_by' => $user->id,
+            'expires_at' => now()->addDays(HouseholdInvitation::VALID_FOR_DAYS),
+        ]);
+
+        // Written in the invitee's language, since that is who reads it.
+        Mail::to($invitation->email)
+            ->locale($invitation->language->value)
+            ->send(new HouseholdInvitationMail($invitation));
+
+        return redirect()
+            ->route('households.show', $household)
+            ->with('status', __('Invitation sent to :email.', ['email' => $invitation->email]));
+    }
+}

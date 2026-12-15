@@ -1,0 +1,67 @@
+<x-layout :title="$household->name">
+    <p class="muted">{{ __('Time zone') }}: {{ $household->timezone }}</p>
+
+    <h2>{{ __('People') }}</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>{{ __('Name') }}</th>
+                <th>{{ __('Role') }}</th>
+                <th>{{ __('Language') }}</th>
+                @if ($isHelper)
+                    <th><span class="visually-hidden">{{ __('Actions') }}</span></th>
+                @endif
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($members as $member)
+                <tr>
+                    <td>{{ $member->user->name }}<br><span class="muted">{{ $member->timezone }}</span></td>
+                    <td>{{ __($member->role->name) }}</td>
+                    <td>{{ $member->language->nativeName() }}</td>
+                    @if ($isHelper)
+                        <td><a href="{{ route('households.members.edit', [$household, $member]) }}">{{ __('Edit') }}</a></td>
+                    @endif
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+
+    @if ($isHelper)
+        @if ($invitations->isNotEmpty())
+            <h2>{{ __('Waiting to join') }}</h2>
+            <ul>
+                @foreach ($invitations as $invitation)
+                    <li>
+                        {{ $invitation->email }} · {{ __($invitation->role->name) }}
+                        <span class="muted">· {{ __('expires :date', ['date' => $invitation->expires_at->timezone($household->timezone)->toFormattedDateString()]) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        <h2>{{ __('Invite someone') }}</h2>
+        <form method="POST" action="{{ route('households.invitations.store', $household) }}" class="stack card">
+            @csrf
+
+            <label for="email">{{ __('Their email') }}</label>
+            <input id="email" name="email" type="email" value="{{ old('email') }}" required>
+            <x-field-error name="email" />
+
+            <label for="role">{{ __('Role') }}</label>
+            <x-role-select :roles="$roles" :selected="'member'" />
+            <p class="hint">{{ __('Helpers review letters and manage the household. Members receive summaries and reminders.') }}</p>
+            <x-field-error name="role" />
+
+            <label for="language">{{ __('Their language') }}</label>
+            <x-language-select :languages="$languages" />
+            <x-field-error name="language" />
+
+            <label for="timezone">{{ __('Their time zone') }}</label>
+            <x-timezone-select :timezones="$timezones" :selected="$household->timezone" />
+            <x-field-error name="timezone" />
+
+            <button type="submit">{{ __('Send invitation') }}</button>
+        </form>
+    @endif
+</x-layout>

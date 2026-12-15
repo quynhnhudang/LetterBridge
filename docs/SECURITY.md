@@ -1,6 +1,6 @@
 # Security and threat model
 
-_First draft, written at the end of Phase 1. Update it with every feature that touches data, people or keys._
+_First written at the end of Phase 1, updated for Phase 2A (reading). Update it with every feature that touches data, people or keys._
 
 ## What we protect
 
@@ -8,6 +8,7 @@ _First draft, written at the end of Phase 1. Update it with every feature that t
 | --- | --- |
 | Uploaded letters | Bills, medical, insurance, school and government letters: names, addresses, account numbers, health details |
 | File names | Often describe the letter ("IRS notice.pdf") |
+| Text read from letters | It is the letter: names, account numbers, amounts, diagnoses |
 | Household membership | Who lives with whom, and who reads mail for whom |
 | The vault master key | Unlocks every stored file |
 | `APP_KEY` | Signs sessions, invitation and verification links; encrypts `original_name` |
@@ -29,7 +30,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Outsiders always get **404**, never 403, so they cannot learn that a household or document exists.
 - `scopeBindings()` makes `{member}` and `{document}` resolve only within `{household}`. `DocumentPolicy` also checks the document's own household, a second layer if scoped binding is ever removed.
 - Households and documents have UUID v7 IDs, so they cannot be guessed by counting.
-- `TenantIsolationTest` covers every household route, and a guard test fails when a new household route is added without isolation tests.
+- `TenantIsolationTest` covers every household route, including the document page and its status fragment, and a guard test fails when a new household route is added without isolation tests.
 
 ### Encryption at rest (envelope encryption)
 - Each file gets a random key and is encrypted with libsodium's secretstream (XChaCha20-Poly1305) in authenticated 64 KB chunks.
@@ -38,7 +39,8 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Files live in `storage/app/private/vault` (outside `public/`, ignored by Git), with mode 0600.
 - Text read from a document is encrypted with that document's own file key (XChaCha20-Poly1305, a fresh nonce each time), not with `APP_KEY` ([ADR 0005](adr/0005-encrypt-extracted-text-with-the-file-key.md)). The document ID and the text's purpose (such as `page:1`) are associated data, so text moved to another page or document fails to decrypt.
 - `original_name` is encrypted with Laravel's `encrypted` cast (AES-256-CBC with HMAC, keyed by `APP_KEY`).
-- Files are decrypted only in `DocumentDownloadController`, after authorization, and streamed with `Content-Disposition: attachment`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
+- Files are decrypted in two places only: `DocumentDownloadController`, after authorization, streamed with `Content-Disposition: attachment`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`; and the `ReadDocument` queue job, into a private temporary folder (see Reading).
+- Page text is never decrypted automatically by a model. In Phase 2A nothing decrypts it outside tests; Phase 2B's review page will, after authorization.
 
 ### Uploads
 - The type is detected from the file's content with finfo (PDF, JPEG, PNG). Extensions and browser Content-Type headers are ignored.
@@ -47,6 +49,32 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Images are scaled down to at most 3,300 pixels on their longer side before rotating, so the rotated copy is small ([ADR 0004](adr/0004-scale-down-stored-images.md)). PHP's `memory_limit` is 384M in Sail.
 - Photos are re-encoded with GD, which removes GPS, camera and every other metadata block, after the EXIF rotation is applied.
 - Duplicate detection by SHA-256 within a household, backed by a unique index.
+
+### Reading (Phase 2A)
+- Uploads are read by the `ReadDocument` job in the queue worker, never during the web request.
+- The tools (pdfinfo, pdftotext, pdftoppm, tesseract) run through Laravel's `Process` with argument arrays, so no shell is involved and a file path cannot become an option or a command. Each has a time limit (15 to 90 seconds), and the whole job stops after 5 minutes.
+- The document is decrypted into `storage/app/private/tmp/{uuid}`, a folder with mode 0700. The decrypted file is set to 0600 before any plaintext is written. Page images are deleted as soon as they are read, and the whole folder in a `finally` block, on success or failure.
+- PDFs over 10 pages are refused after `pdfinfo` and before any reading. Page images are drawn to fit 3,300 pixels (`pdftoppm -scale-to`), so a PDF with a huge page size cannot produce a huge image.
+- Error messages from reading name only the tool and its exit code. Tool output, which can contain the letter, never goes into exceptions or logs.
+- Status changes are conditional updates (`Document::transitionTo()`), checked against the domain's allowed transitions, so retries and duplicate jobs cannot move a document backwards. The job is unique per document.
+- The status fragment polled by the page uses the same policy as the page: any member of the household, 404 for everyone else. The page title is a generic "Letter", because titles end up in browser history.
+- htmx runs with `allowEval` and `allowScriptTags` off, since no page needs JavaScript in attributes or swapped fragments.
+
+### What is stored unencrypted (decision D8)
+Everything read from a letter is encrypted with the document's file key: page text now, and in Phase 2B the extracted field values and the Helper's corrections. Obligations (Phase 2B) will keep these fields unencrypted, because the database must sort and filter by them, and the reminders in Phase 3 must find due items without decrypting every letter:
+
+| Field | Why it is unencrypted |
+| --- | --- |
+| `obligations.due_at` (a UTC time) | Sorting the list and finding reminders that are due |
+| `obligations.amount_cents` | Showing and totalling amounts in lists without decrypting each letter |
+| The counterparty's name (`counterparties.name`) | Grouping a household's letters by sender, and showing the list |
+| `obligations.account_last4` | Telling two accounts with the same company apart. Only the last 4 characters; the full account reference stays encrypted |
+
+The rest of an obligation row holds no letter content: IDs, the document type (bill, insurance…), the status (open, done, dismissed), who changed it, and timestamps.
+
+**A counterparty name can itself be sensitive.** "Riverside Oncology Clinic", a debt collector or an immigration lawyer reveals a lot on its own. Someone with a copy of the database (threat 3) can read these names and amounts, but not the letters. If that is not acceptable later, the name could be encrypted with a household key and lists sorted in PHP.
+
+Also unencrypted, and revealing only how much text there is: `document_texts.word_count`, `documents.page_count`, and how each page was read (PDF text or OCR).
 
 ### Accounts and invitations
 - Passwords need at least 12 characters and are hashed with bcrypt.
@@ -57,12 +85,15 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 
 ### Abuse limits
 - Uploads: 30 per user per hour. Invitations: 20 per user per hour.
+- Reading: 10 pages per document, a time limit per tool and per job, and one job per document.
 
 ### Logging
 - `activity_log` is append-only. Model events refuse update and delete, and a custom query builder refuses bulk changes.
 - Entries are written in the same transaction as the change they record.
 - Metadata holds only IDs, roles, MIME types and sizes, plus a member's language and time zone when their settings change. Tests check that email addresses and file names never reach it.
 - No document content, file names or extracted values are written to application logs.
+- The `document.read` activity entry holds only page, OCR-page and word counts; `document.read_failed` holds only the reason code.
+- When reading fails for good, the log gets only the document ID and the exception's class. Tests check that no page text reaches the log, on success or failure.
 - A failed database query is logged with the exception class, the SQLSTATE code, MySQL's error number and the table or constraint name only, never the SQL statement, its values or MySQL's own message (which repeats values, such as a duplicated email address). `QueryFailureContext` builds that entry, and a reporting rule in `bootstrap/app.php` replaces Laravel's default report. The MySQL connection also masks values in exception messages (`mask_bindings_in_exception_messages`), so they do not appear on error pages either.
 
 ## Known limitations
@@ -73,6 +104,9 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 | Damage in the middle of a file is found during streaming | Chunks before the damage have already been sent, then the download stops with an error. Wrong or swapped keys and damaged headers are caught before streaming starts. | Accept: earlier chunks are still authentic. |
 | Raw `DB::table('activity_log')` queries, `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` can change the log | Developer error could rewrite or empty the history | MySQL trigger refusing UPDATE and DELETE, plus removing the `DROP` privilege, because triggers do not fire for `TRUNCATE` (Later) |
 | MySQL's own error message still contains values | It is no longer logged, but code that catches a `QueryException` and logs `getMessage()` itself would write it | Log `QueryFailureContext::from($e)` instead, never the message |
+| A killed queue worker leaves its reading folder behind | The decrypted document and page images stay on disk (mode 0700 folder) until cleaned up | `reading:prune-workspaces` removes folders older than an hour. It is scheduled hourly, which needs `schedule:run` from cron in production. Sail does not run the scheduler by default. |
+| The reading tools parse untrusted files | A bug in Poppler or Tesseract could be exploited by a crafted PDF or image | Argument arrays, time limits, the page limit, image size limits, and running as the unprivileged `sail` user in the container. Later: run the tools in a separate, more restricted container. |
+| `failed_jobs` stores the exception message and stack trace of a job that failed for good | Our own messages contain no data, and PHP leaves function arguments out of stack traces when `zend.exception_ignore_args` is on (it is on in Sail) | Keep `zend.exception_ignore_args=On` in production, and never put data in exception messages |
 | Cleaned images exist briefly as plaintext in the system temp folder | A process on the same machine could read them during upload | Deleted in a `finally` block straight after encryption. PHP's own upload temp file is removed at the end of the request. If the process is killed (for example for running out of memory), `finally` does not run and the file stays until the temp folder is cleaned. |
 | Image decoding memory is outside `memory_limit` in Sail | GD here uses the system libgd, so its memory is neither limited nor reported by PHP. Measured peak for one upload: up to 277 MB at the 50 MP cap. Many uploads at once could exhaust the container's memory. | Scale down before rotating (ADR 0004), the 50 MP cap, and 30 uploads per user per hour. Size hosting for about 300 MB per upload request. |
 | Stored images are scaled down to 3,300 pixels | The original resolution is not kept | Accepted: about 300 DPI on a letter page is enough for OCR (ADR 0004). |

@@ -6,8 +6,10 @@ family member's own language. The software proposes and a person confirms:
 nothing becomes a deadline until a bilingual Helper in the household checks it.
 
 **Status:** Phase 1 (foundation) is complete: accounts, households,
-invitations, and encrypted document upload and download. Reading and
-extracting letters comes next. See [docs/PROGRESS.md](docs/PROGRESS.md).
+invitations, and encrypted document upload and download. Phase 2A reads
+uploaded letters in the background (PDF text, or OCR for photos and scans)
+and shows their progress live. Finding dates and amounts, and the Helper's
+review, come next. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why I built it
 
@@ -16,7 +18,8 @@ extracting letters comes next. See [docs/PROGRESS.md](docs/PROGRESS.md).
 ## Stack
 
 PHP 8.5 · Laravel 13 · MySQL 8.4 · Laravel Sail (Docker) with Mailpit ·
-Blade · Laravel Fortify · libsodium · Pest · PHPStan with Larastan · Pint ·
+Laravel's database queue · Blade with htmx · Laravel Fortify · libsodium ·
+Poppler (pdftotext) and Tesseract OCR · Pest · PHPStan with Larastan · Pint ·
 GitHub Actions.
 
 ## Running it locally
@@ -48,12 +51,26 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/app" -w /app \
 Then open <http://localhost>. Emails (verification links and invitations)
 appear in Mailpit at <http://localhost:8025>.
 
+`sail up` also starts a `queue` container that reads uploaded letters in the
+background (`php artisan queue:listen`). It loads fresh code for every job,
+so code changes apply without restarting it. Watch it with
+`./vendor/bin/sail logs -f queue`.
+
+Updating an existing checkout? Run `./vendor/bin/sail up -d` (to create the
+queue container), `./vendor/bin/sail artisan migrate`, `./vendor/bin/sail npm install`
+and `./vendor/bin/sail npm run build`.
+
+Leftover temporary folders from a stopped worker are removed by a scheduled
+command. Locally, run `./vendor/bin/sail artisan schedule:work` in a spare
+terminal if you want the schedule to run; in production, run
+`php artisan schedule:run` every minute from cron.
+
 If step 3 says a port is already in use (often port 80, taken by a local web
 server, or 3306, taken by a local MySQL), choose another one in `.env`, for
 example `APP_PORT=8080` or `FORWARD_DB_PORT=3307`, run step 3 again, and open
 <http://localhost:8080>.
 
-Check that the text-extraction tools are present (used from Phase 2):
+Check that the reading tools are present:
 
 ```sh
 ./vendor/bin/sail exec laravel.test pdftotext -v
@@ -95,6 +112,8 @@ CI runs all three on every pull request (`.github/workflows/ci.yml`).
 | `src/Domain` | Plain-PHP business rules (`Letterbridge\Domain`), with no Laravel imports. See [ADR 0001](docs/adr/0001-plain-php-domain-core.md). |
 | `app/Vault` | Envelope encryption for stored files. See [ADR 0002](docs/adr/0002-vault-file-format-and-key-wrapping.md). |
 | `app/Uploads` | Upload pipeline: file-type detection, image metadata removal, duplicate detection. |
+| `app/Reading` | Reading a stored document: PDF text, page images and OCR, in a private temporary folder. |
+| `app/Jobs` | Queued jobs: `ReadDocument`, then `ExtractFields`. |
 | `app/Activity` | Append-only activity log. |
 | `app/Policies` | Who may see and change what. Outsiders always get a 404. |
 | `docs/` | Progress, threat model and architecture decision records. |

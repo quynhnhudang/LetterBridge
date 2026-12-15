@@ -15,14 +15,32 @@
 - Pages say `<html lang="en">` until a translation file exists for the user's language (`lang/{locale}.json` or `lang/{locale}/`), so screen readers use a voice that matches the text.
 - Tests: domain, vault, image cleaning, authentication, households, invitations, uploads, downloads, activity log, cross-household isolation for every household route, and one end-to-end family journey.
 
+### Phase 2A: Reading
+
+- Domain: `DocumentStatus::canTransitionTo()` and `isBeingProcessed()`, `ReadFailure` (unreadable, too many pages, processing error), and `TextAmount`, which counts words to spot pages with almost no text.
+- Vault: `encryptText()` and `decryptText()` encrypt text with each document's own file key ([ADR 0005](adr/0005-encrypt-extracted-text-with-the-file-key.md)).
+- `document_texts` table (one encrypted row per page, with how it was read and a word count) and `documents.failure_reason`.
+- `app/Reading`: page count with pdfinfo, the text layer with pdftotext, and OCR with Tesseract for photos and for PDF pages with too little text (drawn with pdftoppm). OCR uses English plus the household members' languages. Everything runs in a private temporary folder that is always deleted; `reading:prune-workspaces` removes leftovers hourly.
+- Jobs: `ReadDocument` (3 tries, 5-minute limit, unique per document, safe to run twice) is queued after each upload, then `ExtractFields`, which in 2A only moves the document to "needs review".
+- Document page with a live status: htmx asks every 2 seconds, gets 204 while nothing changed and 286 with the final message, inside an `aria-live` region. Without JavaScript, a Refresh link appears. Uploads now redirect to this page, and the household page shows each letter's status.
+- A `queue` service in `compose.yaml` runs the worker with `sail up`. CI installs Poppler, Tesseract (eng, vie, spa) and DejaVu fonts.
+- Tests: transitions, text encryption, readers with faked tools, the job (including running twice, retries, failures and logs), the status page and fragment, isolation for the new routes, and real-tool tests on the sample bill, a drawn photo, a scanned PDF and a page of speckles.
+
 ## Next
 
-Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for scans), per-page text storage, htmx status polling, and the first end-to-end pipeline test against `tests/Fixtures/sample-letter.pdf`.
+Phase 2B: extracting fields and the Helper's review.
+- Domain value objects (`Money`, `DueDate`, `SourceSpan`…) and a rule-based extractor.
+- Synthetic sample letters with their correct answers (no new package, decision D5).
+- `extractions`, `extracted_fields` (values encrypted as in ADR 0005), `counterparties` and `obligations`.
+- A review page for Helpers, then the obligations list (any member marks done, only Helpers dismiss: decision D7).
 
 ## Known issues
 
 - Vietnamese and Spanish interface translations do not exist yet. All interface text goes through `__()`, so pages show in English until `lang/vi.json` and `lang/es.json` are added (with review notes in `lang/README.md`).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
+- A letter whose reading failed still blocks uploading the same file again, because duplicates are refused by SHA-256. For "unreadable" that is fine (a new photo has different bytes), but after a processing error there is no way to try the same file again. Needs a decision: a "try again" button for Helpers, or deleting documents.
+- If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
+- If the session expires while the status page is open, htmx follows the redirect and swaps the login page's HTML into the status area. The next page load shows the login page normally.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)
 
@@ -60,6 +78,18 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 | CI installs PHP with `shivammathur/setup-php`, pinned to the commit of release 2.40.0 | Prebuilt PHP and extensions install in seconds. Pinning to a commit SHA means a moved or replaced `v2` tag cannot change what runs in CI. Update the SHA deliberately when upgrading. | `.github/workflows/ci.yml` |
 | Scale stored images to 3,300 pixels on the long edge, before rotating | Cleaning a 48 MP photo peaked at 425 MB; now 273 MB. About 300 DPI on a letter page is enough for OCR. | [ADR 0004](adr/0004-scale-down-stored-images.md) |
 | Failed queries are logged by class, SQLSTATE, MySQL error number and table or constraint name only | The SQL, its values and MySQL's message can all contain personal data | `app/Logging/QueryFailureContext.php`, `bootstrap/app.php` |
+| Encrypt page text (and later field values) with each document's file key (D4) | A leaked `APP_KEY` reveals no letter content, and master-key rotation stays a re-wrap | [ADR 0005](adr/0005-encrypt-extracted-text-with-the-file-key.md) |
+| No new package for sample letters (D5) | Text PDFs are built by hand like the existing fixture; photos are drawn with GD | Phase 2B; `tests/Feature/Reading/RealToolsTest.php` already draws its pages |
+| Phase 2 is built in two parts, with a report after 2A (D6) | Smaller steps to review | This file |
+| Any member may mark an obligation done; only Helpers may dismiss it (D7) | Paying a bill is something anyone can report, but dismissing hides a deadline from everyone | Phase 2B |
+| Obligation fields stored unencrypted: due date, amount, counterparty name, last 4 of the account (D8) | Sorting, lists and reminders need them; the full list and the risks are in SECURITY.md | [SECURITY.md](SECURITY.md#what-is-stored-unencrypted-decision-d8) |
+| A `queue` service in `compose.yaml` running `queue:listen` (D9) | Starts with `sail up`, and loads fresh code for every job, so no one debugs stale code | `compose.yaml` |
+| 10 pages per document; a page or document with fewer than 10 words counts as almost no text (D10) | Measured with Tesseract 5.3: blank pages and noise give 0 words, speckles 1, and even a short letter more than 20. The sample bill has 12. | `config/letterbridge.php` |
+| A "word" is a run of two or more letters | OCR noise is mostly punctuation, digits and stray single letters; letters include accents and combining marks, so Vietnamese counts like English | `TextAmount` |
+| Job timeout 300 s, `queue:listen --timeout=330`, database queue `retry_after` raised from 90 to 360 s | The queue hands a job to a second worker after `retry_after`, so it must be longer than any job, and the listener must not stop a job before its own timeout does | `ReadDocument`, `compose.yaml`, `config/queue.php` |
+| No `TextReader` interface (the plan had one) | `Process::fake()` replaces the tools in tests, so an interface had nothing to swap | `app/Reading` |
+| Polling sends the status it shows; the server answers 204 if unchanged, 286 when finished | htmx does not swap on 204, so screen readers do not hear the same status again; 286 swaps in the result and stops polling (checked in the htmx 2.0.11 source) | `DocumentController::status` |
+| The family journey test reads the sample bill with the real pdftotext | One test covers the whole path from upload to "ready for review" | `tests/Feature/FamilyJourneyTest.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later
@@ -77,5 +107,5 @@ Phase 2 (to be confirmed): `ReadDocument` job (pdftotext, then Tesseract for sca
 
 ### Phase 3
 
-- **R5:** the invitation email is sent during the request, after the invitation is saved. If the mail server fails, the person sees an error although the invitation exists. Queue the mail (the database queue arrives in Phase 2) so a failure is retried instead.
+- **R5:** the invitation email is sent during the request, after the invitation is saved. If the mail server fails, the person sees an error although the invitation exists. Queue the mail (the queue worker runs in Sail since Phase 2A) so a failure is retried instead.
 - **R6:** there are no `lang/` files, so "Vietnamese" and "Spanish" pages and emails are in English. Add `lang/vi.json` and `lang/es.json`, reviewed by a native speaker.

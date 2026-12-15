@@ -1,0 +1,23 @@
+{
+    "file": "en-insurance-renewal.pdf",
+    "kind": "pdf",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Riverside Mutual Insurance - FICTIONAL TEST LETTER",
+        "Policy number: RM-77120",
+        "",
+        "Your auto insurance policy renews next month.",
+        "Premium due: $412.00",
+        "Pay by 02/01/2027",
+        "You must pay the premium to keep your coverage."
+    ],
+    "expected": {
+        "document_type": "insurance",
+        "counterparty": "Riverside Mutual Insurance",
+        "amount": "412.00",
+        "due_date": "2027-02-01",
+        "account_reference": "RM-77120",
+        "action_required": "You must pay the premium to keep your coverage."
+    }
+}

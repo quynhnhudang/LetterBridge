@@ -1,0 +1,21 @@
+{
+    "file": "en-appointment.pdf",
+    "kind": "pdf",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Riverside Family Clinic - FICTIONAL TEST LETTER",
+        "",
+        "Dear patient,",
+        "Your appointment is on January 20, 2027 at 9:30 AM.",
+        "Please arrive 15 minutes early and bring your insurance card."
+    ],
+    "expected": {
+        "document_type": "appointment",
+        "counterparty": "Riverside Family Clinic",
+        "amount": null,
+        "due_date": "2027-01-20",
+        "account_reference": null,
+        "action_required": "Please arrive 15 minutes early and bring your insurance card."
+    }
+}

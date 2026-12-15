@@ -1,0 +1,21 @@
+{
+    "file": "en-school-form.pdf",
+    "kind": "pdf",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Lincoln Elementary School - FICTIONAL TEST LETTER",
+        "",
+        "Dear parent or guardian,",
+        "Our class trip to the science museum is on March 10, 2027.",
+        "Please return the signed permission form by March 3, 2027."
+    ],
+    "expected": {
+        "document_type": "school",
+        "counterparty": "Lincoln Elementary School",
+        "amount": null,
+        "due_date": "2027-03-03",
+        "account_reference": null,
+        "action_required": "Please return the signed permission form by March 3, 2027."
+    }
+}

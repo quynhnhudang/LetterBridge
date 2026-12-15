@@ -1,0 +1,22 @@
+{
+    "file": "en-water-bill-no-year.pdf",
+    "kind": "pdf",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Sample Water Co. - FICTIONAL TEST LETTER",
+        "Statement for account TEST-WTR-2207",
+        "",
+        "Balance due: $45.67",
+        "Due December 30.",
+        "Please pay online or by mail."
+    ],
+    "expected": {
+        "document_type": "bill",
+        "counterparty": "Sample Water Co.",
+        "amount": "45.67",
+        "due_date": "2026-12-30",
+        "account_reference": "TEST-WTR-2207",
+        "action_required": "Please pay online or by mail."
+    }
+}

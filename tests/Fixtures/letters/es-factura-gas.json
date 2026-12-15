@@ -1,0 +1,24 @@
+{
+    "file": "es-factura-gas.pdf",
+    "kind": "pdf",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Compañía de Gas Ejemplo - CARTA DE PRUEBA FICTICIA",
+        "Número de cuenta: GAS-5512-0071",
+        "",
+        "Estimado cliente:",
+        "Su factura de diciembre está lista.",
+        "Total a pagar: $63.40",
+        "Fecha de vencimiento: 18 de enero de 2027",
+        "Por favor, pague antes de la fecha de vencimiento."
+    ],
+    "expected": {
+        "document_type": "bill",
+        "counterparty": "Compañía de Gas Ejemplo",
+        "amount": "63.40",
+        "due_date": "2027-01-18",
+        "account_reference": "GAS-5512-0071",
+        "action_required": "Por favor, pague antes de la fecha de vencimiento."
+    }
+}

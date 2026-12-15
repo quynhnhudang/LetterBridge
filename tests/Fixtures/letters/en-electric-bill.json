@@ -1,0 +1,26 @@
+{
+    "file": "en-electric-bill.pdf",
+    "kind": "pdf",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Sample Power Co. - FICTIONAL TEST LETTER",
+        "100 Example Street, Springfield",
+        "",
+        "Account number: SPC-4821-0093",
+        "",
+        "Dear customer,",
+        "Your electricity bill for November is ready.",
+        "Amount due: $87.12",
+        "Due date: January 15, 2027",
+        "Please pay by the due date to avoid a late fee."
+    ],
+    "expected": {
+        "document_type": "bill",
+        "counterparty": "Sample Power Co.",
+        "amount": "87.12",
+        "due_date": "2027-01-15",
+        "account_reference": "SPC-4821-0093",
+        "action_required": "Please pay by the due date to avoid a late fee."
+    }
+}

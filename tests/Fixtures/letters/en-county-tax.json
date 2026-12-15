@@ -1,0 +1,23 @@
+{
+    "file": "en-county-tax.png",
+    "kind": "photo",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "County Tax Office - FICTIONAL TEST LETTER",
+        "Property tax notice for this tax year",
+        "Reference number: CT-2027-00451",
+        "",
+        "Amount due: $1,250.00",
+        "Due by April 15, 2027",
+        "You must pay by the due date or a penalty will be added."
+    ],
+    "expected": {
+        "document_type": "government",
+        "counterparty": "County Tax Office",
+        "amount": "1250.00",
+        "due_date": "2027-04-15",
+        "account_reference": "CT-2027-00451",
+        "action_required": "You must pay by the due date or a penalty will be added."
+    }
+}

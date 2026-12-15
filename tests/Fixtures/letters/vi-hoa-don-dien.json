@@ -1,0 +1,24 @@
+{
+    "file": "vi-hoa-don-dien.png",
+    "kind": "photo",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Công ty Điện Mẫu - THƯ THỬ NGHIỆM HƯ CẤU",
+        "Số tài khoản: DIEN-3301-4410",
+        "",
+        "Kính gửi Quý khách,",
+        "Hóa đơn tiền điện tháng 12 đã sẵn sàng.",
+        "Số tiền phải trả: $95.30",
+        "Hạn thanh toán: 20/01/2027",
+        "Vui lòng thanh toán trước hạn để tránh phí trễ hạn."
+    ],
+    "expected": {
+        "document_type": "bill",
+        "counterparty": "Công ty Điện Mẫu",
+        "amount": "95.30",
+        "due_date": "2027-01-20",
+        "account_reference": "DIEN-3301-4410",
+        "action_required": "Vui lòng thanh toán trước hạn để tránh phí trễ hạn."
+    }
+}

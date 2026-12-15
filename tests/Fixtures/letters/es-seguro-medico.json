@@ -1,0 +1,23 @@
+{
+    "file": "es-seguro-medico.pdf",
+    "kind": "pdf",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Seguro Médico Ejemplo - CARTA DE PRUEBA FICTICIA",
+        "Número de póliza: SME-30318",
+        "",
+        "Su póliza de seguro se renueva pronto.",
+        "Monto a pagar: $120.00",
+        "Pagar antes del 5 de febrero de 2027.",
+        "Debe pagar a tiempo para mantener su cobertura."
+    ],
+    "expected": {
+        "document_type": "insurance",
+        "counterparty": "Seguro Médico Ejemplo",
+        "amount": "120.00",
+        "due_date": "2027-02-05",
+        "account_reference": "SME-30318",
+        "action_required": "Debe pagar a tiempo para mantener su cobertura."
+    }
+}

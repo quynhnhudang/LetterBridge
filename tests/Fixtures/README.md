@@ -27,6 +27,29 @@ exiftool -overwrite_original -Comment="SYNTHETIC-FIXTURE-MARKER" \
 `generate.php` overwrites the images, so always run the exiftool commands after it.
 exiftool is only needed to rebuild the fixtures, not to run the tests.
 
+## Sample letters (`letters/`)
+
+Ten fictional letters for testing extraction, each described by a JSON file
+with its text (`lines`), the day it "arrived" (`received`), the household's
+time zone, and the correct answer for every field (`expected`; `null` means
+the letter has no such field). The files are built from the JSON:
+
+```sh
+./vendor/bin/sail php tests/Fixtures/letters/generate.php
+```
+
+| Letters | Kind | Language |
+| --- | --- | --- |
+| electric bill, water bill (due date with no year), insurance renewal, school form, clinic appointment | text PDF | English |
+| gas bill, health insurance | text PDF | Spanish |
+| county tax notice | photo (PNG) | English |
+| electricity bill, school notice | photo (PNG) | Vietnamese |
+
+The PDFs use Helvetica with WinAnsi encoding, which covers English and
+Spanish. The photos are drawn with DejaVu Sans, which covers Vietnamese, and
+are read with OCR. The letters were written alongside the extraction rules,
+so they show that the rules work, not how well they do on real mail.
+
 ## Drawn during tests
 
 `tests/Feature/Reading/RealToolsTest.php` draws its OCR test pages with GD and

@@ -1,0 +1,21 @@
+{
+    "file": "vi-thong-bao-truong.png",
+    "kind": "photo",
+    "received": "2026-12-01",
+    "timezone": "America/Los_Angeles",
+    "lines": [
+        "Trường Tiểu học Mẫu - THƯ THỬ NGHIỆM HƯ CẤU",
+        "",
+        "Kính gửi Quý phụ huynh,",
+        "Lớp học sẽ đi tham quan vào tháng 3.",
+        "Vui lòng nộp phiếu đồng ý trước ngày 10/02/2027."
+    ],
+    "expected": {
+        "document_type": "school",
+        "counterparty": "Trường Tiểu học Mẫu",
+        "amount": null,
+        "due_date": "2027-02-10",
+        "account_reference": null,
+        "action_required": "Vui lòng nộp phiếu đồng ý trước ngày 10/02/2027."
+    }
+}

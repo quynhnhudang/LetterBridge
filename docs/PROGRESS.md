@@ -45,7 +45,7 @@
 - Groundwork for translations: Laravel's language files are published to `lang/en`; `TranslationsTest` collects every interface string (our code and views, the Laravel emails we send, exception messages shown to people, role names) and fails when a translation misses one, changes a placeholder, lacks a field name for error messages, or has a string without a review status. Pages in a language with unchecked machine translations say so, in that language (D19). Dates follow the page's language. See [lang/README.md](../lang/README.md).
 - Vietnamese and Spanish translations of every page, form error and email, including Laravel's own messages and the names of form fields in error messages (R6). Every string is a machine translation marked "machine" for review. Vietnamese invitation emails are now in Vietnamese, so their `lang="vi"` is right (this closes the mail-layout item from the Phase 1 review).
 
-### Phase 3B: Reminders, summaries, activity and the API (in progress)
+### Phase 3B: Reminders, summaries, activity and the API
 
 - Emails in a language with unchecked machine translations carry the same note as pages, in that language, starting with the invitation email.
 - Failed queue jobs are deleted after a week (`queue:prune-failed --hours=168`, daily), because a failed email's payload holds the recipient's address.
@@ -56,7 +56,7 @@
 
 ## Next
 
-Phase 3B review, then Phase 4.
+Phase 4, after the Phase 3B review. Its plan comes first, for approval.
 
 ## Known issues
 

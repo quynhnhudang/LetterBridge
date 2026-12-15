@@ -5,7 +5,7 @@ school forms, appointment letters) into tracked deadlines, explained in each
 family member's own language. The software proposes and a person confirms:
 nothing becomes a deadline until a bilingual Helper in the household checks it.
 
-**Status:** Phases 1 and 2 are complete, and Phase 3A; Phase 3B is in progress. Letterbridge stores
+**Status:** Phases 1, 2 and 3 are complete. Letterbridge stores
 letters encrypted, reads them in the background (PDF text, or OCR for photos
 and scans), and proposes the letter's type, sender, amount, due date, account
 reference and action with rules that point at where each value was found.

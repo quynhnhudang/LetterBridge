@@ -13,6 +13,7 @@ _First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extrac
 | Household membership | Who lives with whom, and who reads mail for whom |
 | The vault master key | Unlocks every stored file |
 | `APP_KEY` | Signs sessions, invitation and verification links; encrypts `original_name` |
+| API tokens | Each one can read a household's deadlines and, if allowed, mark them done |
 
 ## Who we defend against
 

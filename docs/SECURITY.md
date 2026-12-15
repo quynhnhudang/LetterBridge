@@ -1,6 +1,6 @@
 # Security and threat model
 
-_First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extraction and review), 3A and 3B. Update it with every feature that touches data, people or keys._
+_First written at the end of Phase 1, updated for Phase 2A (reading), 2B (extraction and review), 3A, 3B and 5 (demo data). Update it with every feature that touches data, people or keys._
 
 ## What we protect
 
@@ -33,7 +33,7 @@ Out of scope for now: a fully compromised server (an attacker who can read envir
 - Outsiders always get **404**, never 403, so they cannot learn that a household or document exists.
 - `scopeBindings()` makes `{member}`, `{document}` and `{obligation}` resolve only within `{household}`. `DocumentPolicy` and `ObligationPolicy` also check the record's own household, a second layer if scoped binding is ever removed.
 - Households, documents and obligations have UUID v7 IDs, so they cannot be guessed by counting.
-- `TenantIsolationTest` covers every household route, including the document page and its status fragment, the review page and its confirm action, the reopen page and its action, and the deadlines page and its done and dismiss actions. A guard test fails when a new household route is added without isolation tests.
+- `TenantIsolationTest` covers every household route, including the document page and its status fragment, the review page and its confirm action, the reopen page and its action, the deadlines page and its done and dismiss actions, the activity page and the API. A guard test fails when a route with a `{household}` parameter is missing from the test's list. The list is kept by hand, so the guard cannot prove that each listed route's isolation tests are complete (PROGRESS.md, remediation plan).
 
 ### Encryption at rest (envelope encryption)
 - Each file gets a random key and is encrypted with libsodium's secretstream (XChaCha20-Poly1305) in authenticated 64 KB chunks.
@@ -123,6 +123,10 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 - Creating and revoking tokens are logged with the abilities only, never the token's name or secret. Done and dismiss through the API are logged like web actions, marked `"via": "api"`, and the activity page says so.
 - 60 requests a minute per token. Expired tokens are deleted daily, a day after they expire.
 
+### Demo data (Phase 5)
+- `DemoSeeder` creates two accounts with a published password (`letterbridge-demo`), for trying Letterbridge on your own machine. It throws before creating anything when `APP_ENV=production`, even with `--force`, and a test checks this.
+- Every person, company, address and account number in it is fictional. Its letters go through the real upload, vault and reading code, so they are encrypted like any other.
+
 ### Abuse limits
 - Uploads: 30 per user per hour. Invitations: 20 per user per hour. API: 60 requests per token per minute.
 - Reading: 10 pages per document, a time limit per tool and per job, and one job per document.
@@ -130,7 +134,7 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 ### Logging
 - `activity_log` is append-only. Model events refuse update and delete, and a custom query builder refuses bulk changes.
 - Entries are written in the same transaction as the change they record.
-- Metadata holds only IDs, roles, MIME types and sizes, plus a member's language, time zone and reminder setting when their settings change, and `"via": "api"` for actions taken with an API token. Tests check that email addresses and file names never reach it.
+- Metadata holds only IDs, roles, MIME types and sizes, counts, reason codes, a review round number and a token's abilities, plus a member's language, time zone and reminder setting when their settings change, and `"via": "api"` for actions taken with an API token. Tests check that email addresses and file names never reach it.
 - No document content, file names or extracted values are written to application logs.
 - The `document.read` activity entry holds only page, OCR-page and word counts; `document.read_failed` holds only the reason code; `document.extracted` holds how many fields were found and flagged; `document.confirmed` holds how many were corrected and the obligation ID; `obligation.done` and `obligation.dismissed` hold nothing beyond who and which.
 - When reading fails for good, the log gets only the document ID and the exception's class. Tests check that no page text reaches the log, on success or failure.
@@ -154,6 +158,7 @@ Also unencrypted, and revealing only how much text there is: `document_texts.wor
 | PDF metadata (author, creator) is kept | PDFs may reveal who made them | Later |
 | SHA-256 of each upload is stored in plain text | Someone with the database could confirm whether a *known* file was uploaded | Accept for now. A keyed hash (HMAC) would close it. |
 | `APP_KEY` protects file names and signed links | A leaked `APP_KEY` exposes file names and allows forged links | Standard Laravel practice. Rotate with `APP_PREVIOUS_KEYS`. |
+| Demo accounts with a published password | Anyone who runs the demo seeder on a reachable server gives away two logins | The seeder refuses to run when `APP_ENV=production`. Do not run it on a shared or public machine. |
 | No two-factor authentication | A stolen password gives full access to the household | Later (Fortify supports 2FA and passkeys) |
 | Phone testing over plain HTTP on a local network | Traffic can be read on that Wi-Fi | Use synthetic documents only. Production must use HTTPS. |
 | Rule-based extraction can propose a wrong value with high confidence | A Helper who trusts the flags might confirm a wrong amount or date | Every value needs a Helper's confirmation, the source is highlighted, and corrections are recorded. Accuracy on real letters is unknown (PROGRESS.md). |

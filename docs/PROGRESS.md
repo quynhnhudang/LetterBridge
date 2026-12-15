@@ -50,24 +50,30 @@
 - Emails in a language with unchecked machine translations carry the same note as pages, in that language, starting with the invitation email.
 - Failed queue jobs are deleted after a week (`queue:prune-failed --hours=168`, daily), because a failed email's payload holds the recipient's address.
 - Deadline reminders (D15–D18): every member with reminders on gets an email 7 days and 1 day before each open deadline, at 08:00 in their own time zone, in their language. `reminders:send` runs every 15 minutes, claims each reminder once (`reminder_deliveries`) and queues it; a reminder more than 24 hours late is skipped. The email holds only the kind of letter, the due date, the household's name and a link. A Helper can turn a member's reminders off on the member's settings page; the household page shows "Reminders off". See [ADR 0008](adr/0008-reminder-delivery.md).
-- Summaries for Members (D27): a confirmed letter's page starts with a short "In short" summary ("Sample Power Co. sent a bill. Pay $87.12 by January 15, 2027. It is still to do."), in the reader's household language. It is built only from the confirmed deadline and fixed sentences, with no AI and no letter text, and its 23 sentences are marked "machine" in Vietnamese and Spanish like every other string.
+- Summaries for Members (D27): a confirmed letter's page starts with a short "In short" summary ("Sample Power Co. sent a bill. Pay $87.12 by January 15, 2027. It is still to do."), in the reader's household language. It is built only from the confirmed deadline and fixed sentences, with no AI and no letter text, and its 22 sentences are marked "machine" in Vietnamese and Spanish like every other string.
 - Activity page for Helpers (D25): `/households/{household}/activity` lists what happened, newest first, 50 entries a page, as one plain sentence each ("Linh uploaded a letter.") in the Helper's language, with the time in the household's time zone. It links to the letter, deadline or person when they still exist. It shows no IP addresses and none of the recorded values, and people who have left the household appear only as "someone who has left". Members get 403 and outsiders 404.
 - API (D22–D24): Laravel Sanctum, installed with `php artisan install:api`. Any member creates personal access tokens on the API tokens page (`obligations:read`, `obligations:write`), sees each once, and can revoke it; tokens expire after 90 days and are deleted a day later. `/api/v1` lists households, lists and shows deadlines, marks them done or (Helpers) dismissed, and shows a letter's status, under the same policies as the web pages. See [docs/API.md](API.md) and [ADR 0009](adr/0009-api-tokens.md).
 - Actions taken with an API token are marked `"via": "api"` in the activity log, and the activity page says "(through the API)", so a Helper can tell a script's action from a person's.
 
-### Phase 5: Polish and presentation (in progress)
+### Phase 5: Polish and presentation
 
 - Demo data: `sail artisan db:seed --class=DemoSeeder` creates a fictional household (a Helper and a Member) with letters at every status, through the real upload, reading, review and deadline code, so the letters are encrypted and the activity log fills itself. It refuses to run in production, and does nothing if the demo data is already there.
+- Screenshots of the demo household at desktop (1280 px) and phone (390 px) width, and a demo GIF of a letter going from upload to deadline, in `docs/images/`. They were taken with Playwright, pngquant and gifski, run from outside the repository.
+- The README was rewritten for a first-time reader, with a five-command quick start that ends with the demo data. New: [ARCHITECTURE.md](ARCHITECTURE.md) (the upload-to-reminder flow and the data model, checked against the migrations) and [TESTING.md](TESTING.md) (suites, counts, guards and what is checked by hand).
+- Consistency pass: the ADRs, SECURITY.md and this file were checked against the code, and the docs were corrected where they differed.
 
 ## Next
 
-Phase 4, after the Phase 3B review. Its plan comes first, for approval.
+Phase 4 (AI processing, off by default) is planned and not started. Its plan comes first, for approval.
 
 ## Known issues
 
 - The Vietnamese and Spanish translations are machine translations that no person has checked yet: every string is marked "machine" in `lang/review/`, and pages in those languages say so. The Spanish uses the formal *usted*. The Vietnamese is to be reviewed by the project owner; the Spanish needs a reviewer (D20).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
+- At phone width, the header's links wrap onto a second line, most visibly in Vietnamese ("Mã truy cập API"). Found while taking the Phase 5 screenshots; not fixed, because Phase 5 changes no behaviour.
+- The "In short" summary box has extra space above its heading. Cosmetic; found in Phase 5, not fixed.
+- The demo deadlines keep the sample letters' fixed dates (January and February 2027), so after those dates they show as past.
 - Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)

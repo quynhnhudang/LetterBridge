@@ -23,6 +23,7 @@
 - `app/Reading`: page count with pdfinfo, the text layer with pdftotext, and OCR with Tesseract for photos and for PDF pages with too little text (drawn with pdftoppm). OCR uses English plus the household members' languages. Everything runs in a private temporary folder that is always deleted; `reading:prune-workspaces` removes leftovers hourly.
 - Jobs: `ReadDocument` (3 tries, 5-minute limit, unique per document, safe to run twice) is queued after each upload, then `ExtractFields`, which in 2A only moves the document to "needs review".
 - Document page with a live status: htmx asks every 2 seconds, gets 204 while nothing changed and 286 with the final message, inside an `aria-live` region. Without JavaScript, a Refresh link appears. Uploads now redirect to this page, and the household page shows each letter's status.
+- When the session has expired, any htmx request (such as the status poll) gets 401 with `HX-Redirect`, so the whole browser goes to the login page instead of the login page being swapped into the status area.
 - "Try again" for Helpers on a letter that failed on our side (`processing_error`): it goes back to "waiting to be read", is queued again, and the retry is logged. Unreadable letters and files with too many pages keep their message, because they need a new photo or file. Members see that a Helper can retry.
 - A `queue` service in `compose.yaml` runs the worker with `sail up`, and a `scheduler` service runs `schedule:work`, so the hourly clean-up of leftover reading folders happens locally too. CI installs Poppler, Tesseract (eng, vie, spa) and DejaVu fonts.
 - Tests: transitions, text encryption, readers with faked tools, the job (including running twice, retries, failures and logs), the status page and fragment, isolation for the new routes, and real-tool tests on the sample bill, a drawn photo, a scanned PDF and a page of speckles.
@@ -40,7 +41,6 @@ Phase 2B: extracting fields and the Helper's review.
 - Vietnamese and Spanish interface translations do not exist yet. All interface text goes through `__()`, so pages show in English until `lang/vi.json` and `lang/es.json` are added (with review notes in `lang/README.md`).
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
-- If the session expires while the status page is open, htmx follows the redirect and swaps the login page's HTML into the status area. The next page load shows the login page normally.
 
 ### Remediation plan (found in the Phase 1 review, not fixed yet)
 
@@ -92,6 +92,7 @@ Phase 2B: extracting fields and the Helper's review.
 | The family journey test reads the sample bill with the real pdftotext | One test covers the whole path from upload to "ready for review" | `tests/Feature/FamilyJourneyTest.php` |
 | "Try again" only for `processing_error`, only for Helpers; a failed document may go back to `uploaded` (decision before 2B) | Reading the same file again cannot fix an unreadable photo or a file that is too long. Retrying runs the tools again, so it shares the upload rate limit. | `DocumentStatus::canRetry()`, `RetryReading`, `DocumentPolicy::retry` |
 | A `scheduler` service in `compose.yaml` running `schedule:work` (decision before 2B) | The clean-up of leftover plaintext folders only helps if the schedule actually runs | `compose.yaml` |
+| An htmx request without a valid session gets 401 and `HX-Redirect` to the login page (decision before 2B) | The browser follows redirects inside htmx requests silently, so a redirect would put the login page inside the status area. htmx acts on `HX-Redirect` before it looks at the status code (checked in the htmx 2.0.11 source). After logging in, the person lands on their dashboard, not back on the letter, because the poll's URL is a fragment. | `bootstrap/app.php` |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later

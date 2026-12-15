@@ -1,9 +1,88 @@
-@import 'tailwindcss';
-
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+/*
+ * Minimal styles: readable on a phone, high contrast, large tap targets.
+ * System fonts only, so no font files are fetched from third parties.
+ */
+:root {
+    --text: #1d1d1f;
+    --muted: #5a5a63;
+    --line: #d4d4da;
+    --surface: #f6f6f8;
+    --accent: #1f5fbf;
+    --danger: #b3261e;
+    --ok-bg: #e7f4ea;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--text);
 }
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.brand { font-weight: 600; color: var(--text); text-decoration: none; }
+
+.page { max-width: 42rem; margin: 0 auto; padding: 1rem; }
+
+h1 { font-size: 1.5rem; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; }
+
+a { color: var(--accent); }
+
+.muted, .hint { color: var(--muted); }
+.hint { font-size: 0.9rem; margin: -0.25rem 0 0; }
+
+.stack { display: flex; flex-direction: column; gap: 0.5rem; max-width: 28rem; }
+.stack label { font-weight: 600; margin-top: 0.5rem; }
+.stack label.inline { font-weight: normal; display: flex; gap: 0.5rem; align-items: center; }
+
+input:not([type='checkbox']), select {
+    font: inherit;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    width: 100%;
+}
+
+button {
+    font: inherit;
+    padding: 0.65rem 1.1rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    margin-top: 0.75rem;
+    align-self: flex-start;
+}
+
+button.danger { background: var(--danger); }
+
+.link-button {
+    background: none;
+    color: var(--accent);
+    padding: 0;
+    margin: 0 0 0 0.5rem;
+    text-decoration: underline;
+}
+
+.notice { background: var(--ok-bg); padding: 0.6rem 0.8rem; border-radius: 6px; }
+
+.field-error { color: var(--danger); margin: 0; font-size: 0.95rem; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+.card { background: var(--surface); border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+
+.row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; }
+.row-actions button { margin-top: 0; }

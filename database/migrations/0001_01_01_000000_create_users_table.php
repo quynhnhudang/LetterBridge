@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
+            // Interface language. Values come from Letterbridge\Domain\Language.
+            $table->string('locale', 5)->default('en');
             $table->string('password');
             $table->rememberToken();
             $table->timestamps();

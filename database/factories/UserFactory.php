@@ -8,40 +8,40 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Letterbridge\Domain\Language;
 
 /**
+ * Synthetic data only: names are obviously fictional and every email address
+ * uses a reserved example domain.
+ *
  * @extends Factory<User>
  */
-class UserFactory extends Factory
+final class UserFactory extends Factory
 {
     /**
-     * The current password being used by the factory.
+     * Hashing is slow, so the factory hashes the shared test password once.
      */
-    protected static ?string $password;
+    private static ?string $password = null;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
+        $number = fake()->unique()->numberBetween(1000, 999999);
+
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
+            'name' => "Test Person {$number}",
+            'email' => "person{$number}@example.test",
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'locale' => Language::English,
+            'password' => self::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+        return $this->state(fn (): array => ['email_verified_at' => null]);
     }
 }

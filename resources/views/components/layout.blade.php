@@ -1,0 +1,35 @@
+@props(['title'])
+
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title }} · {{ config('app.name') }}</title>
+    @vite(['resources/css/app.css'])
+</head>
+<body>
+    <header class="site-header">
+        <a href="{{ url('/') }}" class="brand">{{ config('app.name') }}</a>
+
+        @auth
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <span class="muted">{{ auth()->user()->name }}</span>
+                <button type="submit" class="link-button">{{ __('Log out') }}</button>
+            </form>
+        @endauth
+    </header>
+
+    <main class="page">
+        {{-- Fortify's email-verification page handles its own status code. --}}
+        @if (session('status') && session('status') !== 'verification-link-sent')
+            <p class="notice" role="status">{{ session('status') }}</p>
+        @endif
+
+        <h1>{{ $title }}</h1>
+
+        {{ $slot }}
+    </main>
+</body>
+</html>

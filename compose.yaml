@@ -24,6 +24,30 @@ services:
         depends_on:
             - mysql
             - mailpit
+    # Runs queued jobs, such as reading uploaded letters, with the app's own
+    # image and code. queue:listen boots fresh code for every job, so code
+    # changes apply without a restart. --timeout must be longer than the
+    # longest job (ReadDocument: 300 s) and shorter than the queue's
+    # retry_after (360 s, config/queue.php).
+    queue:
+        build:
+            context: ./docker/8.5
+            dockerfile: Dockerfile
+            args:
+                WWWGROUP: '${WWWGROUP}'
+        image: sail-8.5/app
+        command: ['php', 'artisan', 'queue:listen', '--timeout=330']
+        restart: unless-stopped
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            mysql:
+                condition: service_healthy
     mysql:
         image: 'mysql:8.4'
         ports:

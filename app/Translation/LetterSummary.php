@@ -33,7 +33,7 @@ final readonly class LetterSummary
         $locale = $reader->language->value;
         $sender = $obligation->counterparty?->name;
         $amount = $obligation->amount_cents === null ? null : Money::fromCents($obligation->amount_cents)->format();
-        $date = $obligation->due_at?->timezone($obligation->household->timezone)->locale($locale)->isoFormat('LL');
+        $date = $obligation->due_at?->setTimezone($obligation->household->timezone)->settings(['locale' => $locale])->isoFormat('LL');
 
         $sentences = array_values(array_filter([
             self::whoSentIt($obligation->document_type, $sender, $locale),
@@ -46,6 +46,10 @@ final readonly class LetterSummary
 
     private static function whoSentIt(DocumentType $type, ?string $sender, string $locale): ?string
     {
+        if ($sender === null && $type === DocumentType::Other) {
+            return null;
+        }
+
         if ($sender === null) {
             return match ($type) {
                 DocumentType::Bill => __('This letter is a bill.', [], $locale),
@@ -53,7 +57,6 @@ final readonly class LetterSummary
                 DocumentType::School => __('This letter is from a school.', [], $locale),
                 DocumentType::Appointment => __('This letter is about an appointment.', [], $locale),
                 DocumentType::Government => __('This letter is from a government office.', [], $locale),
-                DocumentType::Other => null,
             };
         }
 
@@ -70,33 +73,42 @@ final readonly class LetterSummary
     }
 
     /**
-     * @return list<string|null>
+     * @return list<string>
      */
     private static function whatAndWhen(DocumentType $type, ?string $amount, ?string $date, string $locale): array
     {
         if ($type === DocumentType::Appointment) {
-            return [
-                $date === null ? null : __('The appointment is on :date.', ['date' => $date], $locale),
-                $amount === null ? null : __('The amount is :amount.', ['amount' => $amount], $locale),
-            ];
+            $sentences = [];
+
+            if ($date !== null) {
+                $sentences[] = __('The appointment is on :date.', ['date' => $date], $locale);
+            }
+
+            if ($amount !== null) {
+                $sentences[] = __('The amount is :amount.', ['amount' => $amount], $locale);
+            }
+
+            return $sentences;
+        }
+
+        if ($amount === null && $date === null) {
+            return [];
         }
 
         $replace = ['amount' => $amount, 'date' => $date];
 
         if ($type === DocumentType::Bill) {
             return [match (true) {
-                $amount !== null && $date !== null => __('Pay :amount by :date.', $replace, $locale),
-                $amount !== null => __('Pay :amount.', $replace, $locale),
-                $date !== null => __('Pay by :date.', $replace, $locale),
-                default => null,
+                $date === null => __('Pay :amount.', $replace, $locale),
+                $amount === null => __('Pay by :date.', $replace, $locale),
+                default => __('Pay :amount by :date.', $replace, $locale),
             }];
         }
 
         return [match (true) {
-            $amount !== null && $date !== null => __('The amount is :amount, due by :date.', $replace, $locale),
-            $amount !== null => __('The amount is :amount.', $replace, $locale),
-            $date !== null => __('It is due by :date.', $replace, $locale),
-            default => null,
+            $date === null => __('The amount is :amount.', $replace, $locale),
+            $amount === null => __('It is due by :date.', $replace, $locale),
+            default => __('The amount is :amount, due by :date.', $replace, $locale),
         }];
     }
 

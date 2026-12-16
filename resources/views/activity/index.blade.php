@@ -15,8 +15,8 @@
                     @if ($entry->viaApi)
                         <span class="muted">({{ __('through the API') }})</span>
                     @endif
-                    @if ($entry->url)
-                        <a href="{{ $entry->url }}">{{ $entry->linkText }}</a>
+                    @if ($entry->link)
+                        <a href="{{ $entry->link->url }}">{{ $entry->link->text }}</a>
                     @endif
                 </li>
             @endforeach

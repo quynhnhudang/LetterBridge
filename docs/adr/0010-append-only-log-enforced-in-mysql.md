@@ -8,7 +8,7 @@ The activity log was append-only only inside the application: model events refus
 ## Decision
 - `AppendOnlyBuilder::truncate()` throws `ActivityLogIsAppendOnly`, like its other refusals.
 - A migration adds two MySQL triggers, `BEFORE UPDATE` and `BEFORE DELETE` on `activity_log`, that `SIGNAL SQLSTATE '45000'`. Every change to a row is refused, whichever code or client sends it.
-- With binary logging on, MySQL refuses to create a trigger for a user without the `SUPER` privilege (error 1419) unless `log_bin_trust_function_creators=1`. Sail's `mysql` service sets that in `compose.yaml` and keeps binary logging on, as MySQL 8.4 does by default. CI connects as root, which has the privilege (checked in Sail's MySQL, not yet in CI).
+- With binary logging on, MySQL refuses to create a trigger for a user without the `SUPER` privilege (error 1419) unless `log_bin_trust_function_creators=1`. Sail's `mysql` service sets that in `compose.yaml` and keeps binary logging on, as MySQL 8.4 does by default. CI connects as root, which has the privilege; the trigger tests pass in CI.
 
 ## Consequences
 - Triggers do not fire for `TRUNCATE TABLE`, so no trigger can stop it. `TRUNCATE` needs the `DROP` privilege, so in production the app's database user should not have `DROP` (or `ALTER` and `TRIGGER`), and migrations should run as a separate user. See [SECURITY.md](../SECURITY.md).

@@ -9,7 +9,9 @@ use App\Models\Document;
 use App\Models\Household;
 use App\Models\HouseholdInvitation;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -47,6 +49,30 @@ describe('append-only', function (): void {
     it('refuses bulk deletes', function (): void {
         ActivityLog::query()->delete();
     })->throws(ActivityLogIsAppendOnly::class);
+
+    it('refuses to empty the log', function (): void {
+        ActivityLog::truncate();
+    })->throws(ActivityLogIsAppendOnly::class);
+
+    it('refuses a raw update in the database itself', function (): void {
+        expect(fn () => DB::table('activity_log')->where('id', $this->entry->id)->update(['subject_id' => 'x']))
+            ->toThrow(QueryException::class, 'append-only');
+
+        expect(DB::table('activity_log')->where('id', $this->entry->id)->value('subject_id'))
+            ->toBe('0193f1c2-0000-7000-8000-000000000001');
+    });
+
+    it('refuses a raw delete in the database itself', function (): void {
+        expect(fn () => DB::table('activity_log')->where('id', $this->entry->id)->delete())
+            ->toThrow(QueryException::class, 'append-only');
+
+        expect(DB::table('activity_log')->where('id', $this->entry->id)->exists())->toBeTrue();
+    });
+
+    it('also refuses a raw update that bypasses the model\'s query builder', function (): void {
+        expect(fn () => ActivityLog::query()->toBase()->update(['subject_id' => 'x']))
+            ->toThrow(QueryException::class, 'append-only');
+    });
 
     it('leaves the entry unchanged after a refused update', function (): void {
         try {

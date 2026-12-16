@@ -253,7 +253,7 @@ A deadline (`obligations`) is open, done or dismissed. Every member sees a short
 
 ### Activity log
 
-Every change is recorded in the same transaction as the change itself. The log is append-only in the application: no foreign keys, so the history outlives what it describes, and its details are IDs, counts and labels such as a role, never letter content, file names or email addresses. Helpers see it as plain sentences on the activity page.
+Every change is recorded in the same transaction as the change itself. The log is append-only, in the application and in MySQL, whose triggers refuse updates and deletes ([ADR 0010](adr/0010-append-only-log-enforced-in-mysql.md)). It has no foreign keys, so the history outlives what it describes, and its details are IDs, counts and labels such as a role, never letter content, file names or email addresses. Helpers see it as plain sentences on the activity page.
 
 ### API
 

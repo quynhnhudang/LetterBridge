@@ -63,9 +63,29 @@
 - Consistency pass: the ADRs, SECURITY.md and this file were checked against the code, and the docs were corrected where they differed.
 - Two small CSS fixes found while taking the screenshots: on narrow phones the header menu moves to its own row instead of breaking mid-menu (most visible in Vietnamese), and the summary box no longer has extra space above its heading.
 
+### Phase 6: Finish line
+
+- PHPStan raised from level 6 to level 8, with no baseline and no ignored errors. Levels 7 and 8 found the same 8 errors, all about union types, and they were fixed in the code (`ActivityLink`, `LetterSummary`, `ActivityFeed`).
+- The seven issues from the Phase 1 review are fixed:
+
+| Issue | Fix |
+| --- | --- |
+| `ActivityLog::truncate()`, `ActivityLog::query()->toBase()->update()` and raw `DB::table()` queries got past the append-only builder | `truncate()` throws, and MySQL triggers refuse updates and deletes from any code or client ([ADR 0010](adr/0010-append-only-log-enforced-in-mysql.md)). A trigger cannot stop `TRUNCATE TABLE`, so [SECURITY.md](SECURITY.md) says which privileges to remove in production |
+| `TenantIsolationTest`'s guard compared a hand-kept list of route names | A data set holds an outsider request for every household route, each must get 404, and the guard fails when a route has none |
+| Hint text under a field was not linked to it | Hints are part of the field's `aria-describedby`, and a guard in `FormErrorsTest` fails on a hint that is not linked |
+| Removing a member took one click | A confirmation page names the member and offers Remove or Cancel |
+| The "Edit" links on the household page did not say whose row they edit | Each link has the member's name as visually hidden text |
+| A failed decryption showed Laravel's generic 500 page | A plain-language page, still with status 500. The log gets only the document ID and the exception's class |
+| Accepting an invitation when already in a household showed a bare 403 | Accepting now answers with the invitation page's own explanation and status: 409 here, and also 410 for a used or expired invitation and 403 for another account |
+
+- A test that failed now and then was fixed: it checked that an encrypted correction did not contain "90", which random base64 text does in about 1.5% of runs (294 of 20,000 measured). It now checks for the whole value, "90.00".
+- Phase 4 was skipped, and the unused `households.ai_processing_enabled` column dropped (see Next).
+
 ## Next
 
 Phase 4 (an optional AI extractor) was skipped on purpose. Today letters are read on the server with pdftotext and Tesseract, and their text is not sent to any outside service. An AI extractor would send it to one, which needs each household's consent, a provider's data terms and an ongoing cost. Its results can also vary between runs, and comparing it with the rules on the ten sample letters would not measure accuracy either. The unused `households.ai_processing_enabled` column was dropped. Phase 4 is listed under "Later".
+
+The next work is reviewing the Vietnamese translation, starting with the main pages: upload, review, deadlines and the invitation email.
 
 ## Known issues
 
@@ -73,18 +93,6 @@ Phase 4 (an optional AI extractor) was skipped on purpose. Today letters are rea
 - See "Known limitations" in [SECURITY.md](SECURITY.md).
 - If no queue worker is running, the status page keeps saying "Waiting to be read…" and keeps asking every 2 seconds.
 - Extraction accuracy on real letters is unknown. On the ten sample letters, perfect text gives 60 of 60 fields right and the real tools 59 of 60 (OCR read "học" as "hoc" in one photo), but the rules were written alongside those letters, so these numbers do not measure real-world accuracy.
-
-### Remediation plan (found in the Phase 1 review, not fixed yet)
-
-| Severity | Issue | Suggested fix |
-| --- | --- | --- |
-| Minor | `ActivityLog::truncate()` and `ActivityLog::query()->toBase()->update()` bypass the append-only builder, as raw `DB::table()` queries do. A trigger would not stop `TRUNCATE` | See Later: trigger plus database privileges |
-| Minor | `TenantIsolationTest`'s guard compares a hand-kept list of route names, so it cannot prove each listed route really has an isolation test | Accept, or check each route against a data set of requests |
-| Optional | Hint text under a field (for example "At least 12 characters") is not linked to its field, so screen readers may not read it | Add the hint's id to the field's `aria-describedby` |
-| Optional | Removing a member happens on one click, with no confirmation step | Add a confirmation page or a confirm checkbox |
-| Optional | The repeated "Edit" links on the household page do not say whose row they edit, for screen readers | Add the member's name as visually hidden text |
-| Optional | A failed decryption shows Laravel's generic 500 page | A plain-language error page for downloads |
-| Optional | Accepting an invitation when already in a household (only reachable by a double submit or a race) shows a bare 403 page, while the invitation page itself explains it with a 409 | Show the same explanation on both |
 
 ## Decisions
 
@@ -164,6 +172,11 @@ Phase 4 (an optional AI extractor) was skipped on purpose. Today letters are rea
 | The demo deadlines are due 5, 12 and 20 days after the day the seeder runs, in the household's time zone | The sample letters' dates are fixed and would soon be in the past. The Helper's confirmation corrects each due date, so the review records it as a correction, while the letter's text keeps its own date | `DemoSeeder::confirmAs()` |
 | The demo password is published (`letterbridge-demo`) | It is demo data for a local machine; the seeder refuses to run when `APP_ENV=production` | `DemoSeeder` |
 | Labels for letter types come from one place (`App\Translation\Labels`) | The review page, the deadlines page and the reminder email had to show the same words | `app/Translation/Labels.php` |
+| PHPStan at level 8, with no baseline, no `ignoreErrors` and no inline ignores | Errors are fixed in the code; anything that looks like a false positive is raised as a decision first | `phpstan.neon` |
+| Sail's MySQL runs with `--log-bin-trust-function-creators=1` (A1) | The `activity_log` triggers can be created by the app's database user while binary logging stays on | [ADR 0010](adr/0010-append-only-log-enforced-in-mysql.md), `compose.yaml` |
+| Removing a member asks for confirmation on its own page | It works without JavaScript, and the `DELETE` route stays as it was | `members/remove.blade.php` |
+| A download that cannot be decrypted is not recorded in the activity log | Nothing reached the person | `DocumentDownloadController` |
+| Phase 4 skipped on purpose | See Next | This file |
 | MIT license | A public portfolio project: anyone may read and reuse the code if they keep the copyright notice | `LICENSE`, `composer.json` |
 
 ## Later
@@ -172,7 +185,6 @@ Phase 4 (an optional AI extractor) was skipped on purpose. Today letters are rea
 - Profile and password changes, and letting members change their own language and time zone.
 - Revoking and resending invitations.
 - Vault master-key rotation (re-wrap file keys under a new key; the `v1:` prefix leaves room for this).
-- A MySQL trigger that refuses UPDATE and DELETE on `activity_log`, closing the raw-query gap. Triggers do not fire for `TRUNCATE`, so the application's database user would also need to lose the `DROP` privilege (which `TRUNCATE` requires).
 - A retention policy for the activity log (D25): how long entries are kept, and how they are removed without breaking the append-only rule.
 - Removing PDF metadata (author, creator) on upload.
 - Deleting documents by destroying their wrapped key ("crypto-shredding").

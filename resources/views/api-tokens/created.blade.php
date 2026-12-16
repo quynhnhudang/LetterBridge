@@ -4,8 +4,8 @@
 
     <div class="stack">
         <label for="new-token">{{ __('Token: :name', ['name' => $token->name]) }}</label>
-        <input id="new-token" type="text" value="{{ $plainTextToken }}" readonly autocomplete="off" spellcheck="false">
-        <p class="hint">{{ __('Stops working on :date.', ['date' => $token->expires_at?->isoFormat('LL')]) }}</p>
+        <input id="new-token" type="text" value="{{ $plainTextToken }}" readonly autocomplete="off" spellcheck="false" aria-describedby="new-token-hint">
+        <p class="hint" id="new-token-hint">{{ __('Stops working on :date.', ['date' => $token->expires_at?->isoFormat('LL')]) }}</p>
     </div>
 
     <p><a href="{{ route('api-tokens.index') }}">{{ __('Back to API tokens') }}</a></p>

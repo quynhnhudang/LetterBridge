@@ -38,34 +38,34 @@
                     <label for="{{ $name }}">{{ $labels[$name] }}</label>
 
                     @if ($name === 'document_type')
-                        <select id="document_type" name="document_type" @error('document_type') aria-invalid="true" aria-describedby="document_type-error" @enderror>
+                        <select id="document_type" name="document_type" aria-describedby="{{ $name }}-hint{{ $errors->has($name) ? ' '.$name.'-error' : '' }}" @error($name) aria-invalid="true" @enderror>
                             @foreach ($types as $type)
                                 <option value="{{ $type->value }}" @selected(old('document_type', $field->value) === $type->value)>{{ App\Translation\Labels::documentType($type) }}</option>
                             @endforeach
                         </select>
                     @elseif ($name === 'action_required')
-                        <textarea id="action_required" name="action_required" rows="3" @error('action_required') aria-invalid="true" aria-describedby="action_required-error" @enderror>{{ old('action_required', $field->value) }}</textarea>
+                        <textarea id="action_required" name="action_required" rows="3" aria-describedby="{{ $name }}-hint{{ $errors->has($name) ? ' '.$name.'-error' : '' }}" @error($name) aria-invalid="true" @enderror>{{ old('action_required', $field->value) }}</textarea>
                     @elseif ($name === 'due_date')
-                        <input id="due_date" name="due_date" type="date" value="{{ old('due_date', $field->value) }}" @error('due_date') aria-invalid="true" aria-describedby="due_date-error" @enderror>
+                        <input id="due_date" name="due_date" type="date" value="{{ old('due_date', $field->value) }}" aria-describedby="{{ $name }}-hint{{ $errors->has($name) ? ' '.$name.'-error' : '' }}" @error($name) aria-invalid="true" @enderror>
                     @elseif ($name === 'amount')
-                        <input id="amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount', $field->value) }}" @error('amount') aria-invalid="true" aria-describedby="amount-error" @enderror>
+                        <input id="amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount', $field->value) }}" aria-describedby="{{ $name }}-hint{{ $errors->has($name) ? ' '.$name.'-error' : '' }}" @error($name) aria-invalid="true" @enderror>
                     @elseif ($name === 'counterparty')
-                        <input id="counterparty" name="counterparty" type="text" value="{{ old('counterparty', $field->value) }}" required @error('counterparty') aria-invalid="true" aria-describedby="counterparty-error" @enderror>
+                        <input id="counterparty" name="counterparty" type="text" value="{{ old('counterparty', $field->value) }}" required aria-describedby="{{ $name }}-hint{{ $errors->has($name) ? ' '.$name.'-error' : '' }}" @error($name) aria-invalid="true" @enderror>
                     @else
-                        <input id="account_reference" name="account_reference" type="text" value="{{ old('account_reference', $field->value) }}" @error('account_reference') aria-invalid="true" aria-describedby="account_reference-error" @enderror>
+                        <input id="account_reference" name="account_reference" type="text" value="{{ old('account_reference', $field->value) }}" aria-describedby="{{ $name }}-hint{{ $errors->has($name) ? ' '.$name.'-error' : '' }}" @error($name) aria-invalid="true" @enderror>
                     @endif
 
                     @if ($field->differsFromProposal())
-                        <p class="hint">
+                        <p class="hint" id="{{ $name }}-hint">
                             {{ $field->proposed === null ? __('Letterbridge found nothing here.') : __('Letterbridge found: :value', ['value' => $name === 'document_type' ? App\Translation\Labels::documentType(Letterbridge\Domain\Extraction\DocumentType::tryFrom($field->proposed) ?? Letterbridge\Domain\Extraction\DocumentType::Other) : $field->proposed]) }}
                             @if ($field->source !== null)
                                 <a href="#source-{{ $name }}">{{ __('See where it was found (page :page)', ['page' => $field->source->page]) }}</a>
                             @endif
                         </p>
                     @elseif ($field->value === null)
-                        <p class="hint">{{ __('Not found in the letter. Fill it in if the letter has it.') }}</p>
+                        <p class="hint" id="{{ $name }}-hint">{{ __('Not found in the letter. Fill it in if the letter has it.') }}</p>
                     @else
-                        <p class="hint">
+                        <p class="hint" id="{{ $name }}-hint">
                             @if (! $field->confirmedBefore && $field->confidence?->needsReview())
                                 <strong>{{ __('Check carefully: this is a guess.') }}</strong>
                             @endif

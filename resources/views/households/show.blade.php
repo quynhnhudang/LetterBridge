@@ -99,8 +99,8 @@
             <x-field-error name="email" />
 
             <label for="role">{{ __('Role') }}</label>
-            <x-role-select :roles="$roles" :selected="'member'" />
-            <p class="hint">{{ __('Helpers review letters and manage the household. Members receive summaries and reminders.') }}</p>
+            <x-role-select :roles="$roles" :selected="'member'" hint />
+            <p class="hint" id="role-hint">{{ __('Helpers review letters and manage the household. Members receive summaries and reminders.') }}</p>
             <x-field-error name="role" />
 
             <label for="language">{{ __('Their language') }}</label>

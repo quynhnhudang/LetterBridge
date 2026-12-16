@@ -66,7 +66,7 @@
                     <td>{{ __($member->role->name) }}</td>
                     <td>{{ $member->language->nativeName() }}</td>
                     @if ($isHelper)
-                        <td><a href="{{ route('households.members.edit', [$household, $member]) }}">{{ __('Edit') }}</a></td>
+                        <td><a href="{{ route('households.members.edit', [$household, $member]) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $member->user->name }}</span></a></td>
                     @endif
                 </tr>
             @endforeach

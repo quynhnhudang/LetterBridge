@@ -6,7 +6,11 @@ Turns photographed or scanned letters into tracked deadlines, explained in each 
 
 ## Why I built it
 
-> _Placeholder: to be written by the author._
+I have been my family's English interpreter since I was a child: reading the mail, filling in forms, and handling bills, banking and appointments. Later I became a certified medical interpreter for Vietnamese and Cantonese, and I saw how common this is in other immigrant families too.
+
+Usually one bilingual person, often a child or a young adult, reads the English mail for their parents and grandparents. When that person is at school, at work or away, the letters wait. Deadlines get missed, and the parents can't tell on their own whether a letter is urgent. I wanted my parents to be able to see what a letter means and when it is due, in Vietnamese, even when I'm not home.
+
+I also wanted to learn PHP and Laravel properly. I came from Python, C#, JavaScript and SQL, and I wanted to build something real instead of following a tutorial: background jobs, OCR, encryption, households kept apart from each other, accessibility and translations.
 
 ## What it does
 

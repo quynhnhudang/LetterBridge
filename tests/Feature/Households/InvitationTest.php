@@ -271,7 +271,9 @@ describe('accepting', function (): void {
         $this->actingAs($user)->post($url)->assertRedirect();
         $invitation->household->members()->whereBelongsTo($user)->delete();
 
-        $this->actingAs($user)->post($url)->assertForbidden();
+        $this->actingAs($user)->post($url)
+            ->assertStatus(410)
+            ->assertSeeText('This invitation has expired or has already been used.');
 
         expect($user->membership()->exists())->toBeFalse();
     });
@@ -280,7 +282,9 @@ describe('accepting', function (): void {
         $invitation = HouseholdInvitation::factory()->create(['email' => 'invitee@example.test']);
         $someoneElse = User::factory()->create(['email' => 'other@example.test']);
 
-        $this->actingAs($someoneElse)->post($invitation->signedUrl())->assertForbidden();
+        $this->actingAs($someoneElse)->post($invitation->signedUrl())
+            ->assertForbidden()
+            ->assertSeeText('This invitation was sent to a different email address.');
 
         expect($someoneElse->membership()->exists())->toBeFalse()
             ->and($invitation->fresh()?->accepted_at)->toBeNull();
@@ -300,7 +304,9 @@ describe('accepting', function (): void {
         $invitation = HouseholdInvitation::factory()->create(['email' => $user->email]);
 
         $this->actingAs($user)->get($invitation->signedUrl())->assertStatus(409);
-        $this->actingAs($user)->post($invitation->signedUrl())->assertForbidden();
+        $this->actingAs($user)->post($invitation->signedUrl())
+            ->assertStatus(409)
+            ->assertSeeText('You already belong to a household.');
 
         expect($invitation->fresh()?->accepted_at)->toBeNull();
     });
@@ -323,7 +329,9 @@ describe('accepting', function (): void {
             }
         });
 
-        $this->actingAs($user)->post($invitation->signedUrl())->assertForbidden();
+        $this->actingAs($user)->post($invitation->signedUrl())
+            ->assertStatus(409)
+            ->assertSeeText('You already belong to a household.');
 
         expect($invitation->fresh()?->accepted_at)->toBeNull()
             ->and($invitation->household->hasMember($user))->toBeFalse()

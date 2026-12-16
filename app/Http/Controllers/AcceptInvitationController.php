@@ -32,37 +32,32 @@ final class AcceptInvitationController extends Controller
             $request->session()->put('url.intended', $request->fullUrl());
         }
 
-        return response()->view('invitations.show', [
-            'invitation' => $invitation,
-            'state' => $state,
-            'acceptUrl' => $request->fullUrl(),
-        ], match ($state) {
-            'unavailable' => 410,
-            'wrong-account' => 403,
-            'already-member' => 409,
-            default => 200,
-        });
+        return $this->page($request, $invitation, $state);
     }
 
-    public function store(HouseholdInvitation $invitation, ActivityLogger $activity, #[CurrentUser] User $user): RedirectResponse
+    public function store(Request $request, HouseholdInvitation $invitation, ActivityLogger $activity, #[CurrentUser] User $user): RedirectResponse|Response
     {
         try {
-            return $this->accept($invitation, $activity, $user);
+            return $this->accept($request, $invitation, $activity, $user);
         } catch (UniqueConstraintViolationException) {
             // A second request gave this user a household after the check in
             // accept() ran, and the unique household_members.user_id index
             // refused this one. Answer as that check does instead of a server error.
-            abort(403);
+            return $this->page($request, $invitation, 'already-member');
         }
     }
 
-    private function accept(HouseholdInvitation $invitation, ActivityLogger $activity, User $user): RedirectResponse
+    private function accept(Request $request, HouseholdInvitation $invitation, ActivityLogger $activity, User $user): RedirectResponse|Response
     {
-        return DB::transaction(function () use ($invitation, $activity, $user): RedirectResponse {
+        return DB::transaction(function () use ($request, $invitation, $activity, $user): RedirectResponse|Response {
             // Lock the row so two clicks at once cannot both use the invitation.
             $invitation = HouseholdInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            $state = $this->stateFor($invitation, $user);
 
-            abort_unless($this->stateFor($invitation, $user) === 'ready', 403);
+            // Explain why, as the invitation page does, instead of a bare error.
+            if ($state !== 'ready') {
+                return $this->page($request, $invitation, $state);
+            }
 
             $member = HouseholdMember::create([
                 'household_id' => $invitation->household_id,
@@ -82,6 +77,23 @@ final class AcceptInvitationController extends Controller
             return redirect()
                 ->route('households.show', $invitation->household_id)
                 ->with('status', __('Welcome to :household.', ['household' => $invitation->household->name]));
+        });
+    }
+
+    /**
+     * @param  'unavailable'|'guest'|'unverified'|'wrong-account'|'already-member'|'ready'  $state
+     */
+    private function page(Request $request, HouseholdInvitation $invitation, string $state): Response
+    {
+        return response()->view('invitations.show', [
+            'invitation' => $invitation,
+            'state' => $state,
+            'acceptUrl' => $request->fullUrl(),
+        ], match ($state) {
+            'unavailable' => 410,
+            'wrong-account' => 403,
+            'already-member' => 409,
+            default => 200,
         });
     }
 

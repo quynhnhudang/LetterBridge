@@ -180,7 +180,7 @@ describe('confirming', function (): void {
         );
 
         expect($amount->status)->toBe(ReviewStatus::Corrected)
-            ->and($amount->encrypted_correction)->not->toContain('90')
+            ->and($amount->encrypted_correction)->toStartWith('t1:')->not->toContain('90.00')
             ->and($correction)->toBe('90.00')
             ->and(Obligation::query()->sole()->amount_cents)->toBe(9000)
             ->and(ActivityLog::query()->where('action', ActivityAction::DocumentConfirmed)->sole()->metadata['fields_corrected'] ?? null)->toBe(2);

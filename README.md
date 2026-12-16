@@ -123,7 +123,7 @@ Threat model, controls and known limitations: [docs/SECURITY.md](docs/SECURITY.m
 
 ## Status and roadmap
 
-Phases 1 to 3 and 5 are complete: encrypted uploads, reading, extraction and review, deadlines, reminders, summaries, the activity page, the API, and the demo data and documentation. Phase 4 (AI processing, which stays off by default) is planned and not started. Details: [docs/PROGRESS.md](docs/PROGRESS.md).
+Phases 1 to 3 and 5 are complete: encrypted uploads, reading, extraction and review, deadlines, reminders, summaries, the activity page, the API, and the demo data and documentation. Phase 4 (an optional AI extractor) was skipped on purpose, so no letter text is sent to an outside service. Details: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 Limitations:
 

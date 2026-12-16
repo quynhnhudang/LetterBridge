@@ -86,7 +86,6 @@ erDiagram
         uuid id PK
         string name
         string timezone
-        bool ai_processing_enabled "off by default"
     }
     household_members {
         bigint id PK

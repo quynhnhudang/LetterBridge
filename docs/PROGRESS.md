@@ -65,7 +65,7 @@
 
 ## Next
 
-Phase 4 (AI processing, off by default) is planned and not started. Its plan comes first, for approval.
+Phase 4 (an optional AI extractor) was skipped on purpose. Today letters are read on the server with pdftotext and Tesseract, and their text is not sent to any outside service. An AI extractor would send it to one, which needs each household's consent, a provider's data terms and an ongoing cost. Its results can also vary between runs, and comparing it with the rules on the ten sample letters would not measure accuracy either. The unused `households.ai_processing_enabled` column was dropped. Phase 4 is listed under "Later".
 
 ## Known issues
 
@@ -177,3 +177,4 @@ Phase 4 (AI processing, off by default) is planned and not started. Its plan com
 - Removing PDF metadata (author, creator) on upload.
 - Deleting documents by destroying their wrapped key ("crypto-shredding").
 - Several households per user, with a household switcher.
+- Phase 4: an optional AI extractor, off by default and switched on per household. It needs an `Extractor` interface (today `ExtractFields` calls `RuleBasedExtractor` directly), consent wording, a provider's data terms, fakes for tests, an update to SECURITY.md, and letters the rules were not written alongside, to compare the two fairly.

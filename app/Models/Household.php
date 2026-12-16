@@ -16,7 +16,6 @@ use Letterbridge\Domain\Household\HouseholdRole;
  * @property string $id
  * @property string $name
  * @property string $timezone
- * @property bool $ai_processing_enabled
  */
 #[Fillable(['name', 'timezone'])]
 final class Household extends Model
@@ -77,15 +76,5 @@ final class Household extends Model
     public function hasHelper(User $user): bool
     {
         return $this->members()->whereBelongsTo($user)->where('role', HouseholdRole::Helper)->exists();
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'ai_processing_enabled' => 'boolean',
-        ];
     }
 }

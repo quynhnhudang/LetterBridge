@@ -35,7 +35,6 @@ it('creates a household with the creator as its first Helper', function (): void
 
     expect($household->name)->toBe('Test Household')
         ->and($household->timezone)->toBe('America/Chicago')
-        ->and($household->ai_processing_enabled)->toBeFalse()
         ->and($member?->role)->toBe(HouseholdRole::Helper)
         ->and($member?->language)->toBe(Language::Spanish)
         ->and($member?->timezone)->toBe('America/Chicago');

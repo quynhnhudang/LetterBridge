@@ -111,7 +111,7 @@ The demo data is fictional and for your machine only: the seeder refuses to run 
 
 ```sh
 ./vendor/bin/sail bin pint --test        # code style
-./vendor/bin/sail bin phpstan analyse    # static analysis (level 6)
+./vendor/bin/sail bin phpstan analyse    # static analysis (level 8)
 ./vendor/bin/sail bin pest               # tests
 ```
 

@@ -1,6 +1,6 @@
 # Testing
 
-599 tests (1,738 assertions) with Pest, plus Pint for code style and PHPStan (level 6, with Larastan) for static analysis. CI runs all three on every pull request and every push to `main` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)), on MySQL 8.4 with the same reading tools as the Sail image.
+599 tests (1,738 assertions) with Pest, plus Pint for code style and PHPStan (level 8, with Larastan) for static analysis. CI runs all three on every pull request and every push to `main` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)), on MySQL 8.4 with the same reading tools as the Sail image.
 
 ## Running them
 

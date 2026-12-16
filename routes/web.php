@@ -59,6 +59,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
                 Route::get('/members/{member}/edit', [MembershipController::class, 'edit'])->name('members.edit');
                 Route::patch('/members/{member}', [MembershipController::class, 'update'])->name('members.update');
+                Route::get('/members/{member}/remove', [MembershipController::class, 'confirmRemoval'])->name('members.remove');
                 Route::delete('/members/{member}', [MembershipController::class, 'destroy'])->name('members.destroy');
             });
 

@@ -288,6 +288,8 @@ function outsiderRequests(): array
         'their member\'s settings under ours' => ['households.members.edit', 'GET', fn (): string => route('households.members.edit', [test()->ours, test()->theirMember])],
         'changing their member' => ['households.members.update', 'PATCH', fn (): string => route('households.members.update', [test()->theirs, test()->theirMember])],
         'changing their member under ours' => ['households.members.update', 'PATCH', fn (): string => route('households.members.update', [test()->ours, test()->theirMember])],
+        'the removal page for their member' => ['households.members.remove', 'GET', fn (): string => route('households.members.remove', [test()->theirs, test()->theirMember])],
+        'the removal page for their member under ours' => ['households.members.remove', 'GET', fn (): string => route('households.members.remove', [test()->ours, test()->theirMember])],
         'removing their member' => ['households.members.destroy', 'DELETE', fn (): string => route('households.members.destroy', [test()->theirs, test()->theirMember])],
         'removing their member under ours' => ['households.members.destroy', 'DELETE', fn (): string => route('households.members.destroy', [test()->ours, test()->theirMember])],
         'their upload form' => ['households.documents.create', 'GET', fn (): string => route('households.documents.create', test()->theirs)],

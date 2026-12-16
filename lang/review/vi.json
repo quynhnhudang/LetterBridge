@@ -431,5 +431,8 @@
     "validation.attributes.name": "machine",
     "validation.attributes.password": "machine",
     "validation.attributes.role": "machine",
-    "validation.attributes.timezone": "machine"
+    "validation.attributes.timezone": "machine",
+    "Remove :name from the household?": "machine",
+    ":name will no longer see letters or deadlines in this household and will stop getting reminders. Letters already uploaded stay in the household.": "machine",
+    "Cancel, keep :name": "machine"
 }

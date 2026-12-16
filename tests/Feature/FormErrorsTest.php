@@ -33,7 +33,8 @@ function formFields(): array
         'auth/reset-password' => ['email', 'password'],
         'households/create' => ['name', 'timezone'],
         'households/show' => ['email', 'role', 'language', 'timezone'],
-        'members/edit' => ['role', 'language', 'timezone', 'member'],
+        'members/edit' => ['role', 'language', 'timezone'],
+        'members/remove' => ['member'],
         'documents/create' => ['document'],
         'documents/review' => ['document_type', 'counterparty', 'amount', 'due_date', 'account_reference', 'action_required'],
         'api-tokens/index' => ['name', 'abilities'],
@@ -142,7 +143,7 @@ it('links the removal error to the remove button', function (): void {
     $member = $household->memberFor($helper);
     $this->actingAs($helper);
 
-    $page = formAfterFailedSubmit(route('households.members.edit', [$household, $member]), 'DELETE', route('households.members.destroy', [$household, $member]));
+    $page = formAfterFailedSubmit(route('households.members.remove', [$household, $member]), 'DELETE', route('households.members.destroy', [$household, $member]));
 
     expectErrorsLinked($page, ['member']);
 });

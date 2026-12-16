@@ -58,6 +58,27 @@ it('lets a Helper step down when another Helper remains', function (): void {
     expect($self?->fresh()?->role)->toBe(HouseholdRole::Member);
 });
 
+it('asks a Helper to confirm before removing a member', function (): void {
+    [$household, $helper] = householdWith(HouseholdRole::Helper);
+    $member = $household->memberFor(addToHousehold($household));
+    assert($member instanceof HouseholdMember);
+
+    $this->actingAs($helper)
+        ->get(route('households.members.edit', [$household, $member]))
+        ->assertOk()
+        ->assertSee(route('households.members.remove', [$household, $member]))
+        ->assertDontSee('value="DELETE"', escape: false);
+
+    $this->actingAs($helper)
+        ->get(route('households.members.remove', [$household, $member]))
+        ->assertOk()
+        ->assertSeeText('Remove '.$member->user->name.' from the household?')
+        ->assertSee('action="'.route('households.members.destroy', [$household, $member]).'"', escape: false)
+        ->assertSee(route('households.members.edit', [$household, $member]));
+
+    expect($household->hasMember($member->user))->toBeTrue();
+});
+
 it('lets a Helper remove a Member', function (): void {
     [$household, $helper] = householdWith(HouseholdRole::Helper);
     $user = addToHousehold($household);
@@ -85,6 +106,7 @@ it('does not let a Member manage anyone', function (): void {
     assert($other instanceof HouseholdMember);
 
     $this->actingAs($member)->get(route('households.members.edit', [$household, $other]))->assertForbidden();
+    $this->actingAs($member)->get(route('households.members.remove', [$household, $other]))->assertForbidden();
     $this->actingAs($member)
         ->patch(route('households.members.update', [$household, $other]), [
             'role' => 'helper', 'language' => 'en', 'timezone' => 'UTC',

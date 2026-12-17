@@ -34,6 +34,14 @@ final class MembershipController extends Controller
         ]);
     }
 
+    public function confirmRemoval(Household $household, HouseholdMember $member): View
+    {
+        return view('members.remove', [
+            'household' => $household,
+            'member' => $member->load('user'),
+        ]);
+    }
+
     public function update(UpdateMembershipRequest $request, Household $household, HouseholdMember $member, ActivityLogger $activity): RedirectResponse
     {
         $newRole = HouseholdRole::from($request->string('role')->toString());

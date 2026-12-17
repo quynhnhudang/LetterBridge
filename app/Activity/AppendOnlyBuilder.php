@@ -13,8 +13,9 @@ use Override;
  * ActivityLog::where(...)->update([...]). Model events do not fire for bulk
  * queries, so the model's own guards would not catch them.
  *
- * Raw queries through DB::table('activity_log') bypass this. That gap is
- * listed in docs/SECURITY.md, and a database-level guard is on the Later list.
+ * Raw queries through DB::table('activity_log') bypass this; MySQL triggers
+ * refuse their updates and deletes (ADR 0010). Nothing in the database can
+ * stop TRUNCATE, so it is refused here and left to database privileges.
  *
  * @template TModel of Model
  *
@@ -65,5 +66,11 @@ final class AppendOnlyBuilder extends Builder
     public function forceDelete(): mixed
     {
         throw ActivityLogIsAppendOnly::forOperation('delete');
+    }
+
+    /** Reached through ActivityLog::truncate(), which would otherwise go straight to the query builder. */
+    public function truncate(): never
+    {
+        throw ActivityLogIsAppendOnly::forOperation('truncate');
     }
 }

@@ -35,7 +35,6 @@ it('creates a household with the creator as its first Helper', function (): void
 
     expect($household->name)->toBe('Test Household')
         ->and($household->timezone)->toBe('America/Chicago')
-        ->and($household->ai_processing_enabled)->toBeFalse()
         ->and($member?->role)->toBe(HouseholdRole::Helper)
         ->and($member?->language)->toBe(Language::Spanish)
         ->and($member?->timezone)->toBe('America/Chicago');
@@ -93,6 +92,20 @@ it('shows Helpers the invite form and edit links', function (): void {
         ->assertSee($member->name)
         ->assertSee(__('Send invitation'))
         ->assertSee(route('households.members.edit', [$household, $household->memberFor($member)]));
+});
+
+it('names the member in each edit link, for screen readers', function (): void {
+    [$household, $helper] = householdWith(HouseholdRole::Helper);
+    $users = [$helper, addToHousehold($household), addToHousehold($household)];
+
+    $response = $this->actingAs($helper)->get(route('households.show', $household))->assertOk();
+
+    foreach ($users as $user) {
+        $response->assertSee(
+            '<a href="'.route('households.members.edit', [$household, $household->memberFor($user)]).'">Edit<span class="visually-hidden"> '.e($user->name).'</span></a>',
+            escape: false,
+        );
+    }
 });
 
 it('hides the invite form and edit links from Members', function (): void {

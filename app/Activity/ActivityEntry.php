@@ -14,8 +14,7 @@ final readonly class ActivityEntry
     public function __construct(
         public Carbon $at,
         public string $sentence,
-        public ?string $url = null,
-        public ?string $linkText = null,
+        public ?ActivityLink $link = null,
         public bool $viaApi = false,
     ) {}
 }

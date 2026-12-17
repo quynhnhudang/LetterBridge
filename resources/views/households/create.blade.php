@@ -9,8 +9,8 @@
         <x-field-error name="name" />
 
         <label for="timezone">{{ __('Time zone') }}</label>
-        <x-timezone-select :timezones="$timezones" />
-        <p class="hint">{{ __('Deadlines like "due December 22" are read as the end of that day in this time zone.') }}</p>
+        <x-timezone-select :timezones="$timezones" hint />
+        <p class="hint" id="timezone-hint">{{ __('Deadlines like "due December 22" are read as the end of that day in this time zone.') }}</p>
         <x-field-error name="timezone" />
 
         <button type="submit">{{ __('Create household') }}</button>

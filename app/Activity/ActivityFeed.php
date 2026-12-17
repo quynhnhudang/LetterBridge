@@ -39,31 +39,30 @@ final class ActivityFeed
             ->whereKey($this->subjectIds($rows, 'Obligation'))
             ->pluck('document_id', 'id');
 
-        return $rows->map(function (ActivityLog $row) use ($household, $names, $membersById, $documentIds, $obligationDocuments): ActivityEntry {
+        return array_values($rows->map(function (ActivityLog $row) use ($household, $names, $membersById, $documentIds, $obligationDocuments): ActivityEntry {
             $actor = $row->actor_id === null ? 'Letterbridge' : ($names[$row->actor_id] ?? __('Someone who has left'));
             $member = $row->subject_type === 'HouseholdMember' ? $membersById->get((int) $row->subject_id) : null;
 
-            [$url, $linkText] = match ($row->subject_type) {
+            $link = match ($row->subject_type) {
                 'Document' => $documentIds->has($row->subject_id)
-                    ? [route('households.documents.show', [$household, $row->subject_id]), __('Open the letter')]
-                    : [null, null],
+                    ? new ActivityLink(route('households.documents.show', [$household, $row->subject_id]), __('Open the letter'))
+                    : null,
                 'Obligation' => $obligationDocuments->has($row->subject_id)
-                    ? [route('households.documents.show', [$household, $obligationDocuments[$row->subject_id]]), __('Open the letter')]
-                    : [null, null],
+                    ? new ActivityLink(route('households.documents.show', [$household, $obligationDocuments[$row->subject_id]]), __('Open the letter'))
+                    : null,
                 'HouseholdMember' => $member !== null
-                    ? [route('households.members.edit', [$household, $member]), __('Open their settings')]
-                    : [null, null],
-                default => [null, null],
+                    ? new ActivityLink(route('households.members.edit', [$household, $member]), __('Open their settings'))
+                    : null,
+                default => null,
             };
 
             return new ActivityEntry(
                 at: $row->created_at->timezone($household->timezone),
                 sentence: $this->sentence($row, $actor, $member),
-                url: $url,
-                linkText: $linkText,
+                link: $link,
                 viaApi: ($row->metadata['via'] ?? null) === 'api',
             );
-        })->values()->all();
+        })->all());
     }
 
     private function sentence(ActivityLog $row, string $actor, ?HouseholdMember $member): string
@@ -103,6 +102,6 @@ final class ActivityFeed
      */
     private function subjectIds(Collection $rows, string $type): array
     {
-        return $rows->where('subject_type', $type)->pluck('subject_id')->unique()->values()->all();
+        return array_values($rows->where('subject_type', $type)->map(fn (ActivityLog $row): string => $row->subject_id)->unique()->all());
     }
 }

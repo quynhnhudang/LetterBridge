@@ -66,7 +66,7 @@
                     <td>{{ __($member->role->name) }}</td>
                     <td>{{ $member->language->nativeName() }}</td>
                     @if ($isHelper)
-                        <td><a href="{{ route('households.members.edit', [$household, $member]) }}">{{ __('Edit') }}</a></td>
+                        <td><a href="{{ route('households.members.edit', [$household, $member]) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $member->user->name }}</span></a></td>
                     @endif
                 </tr>
             @endforeach
@@ -99,8 +99,8 @@
             <x-field-error name="email" />
 
             <label for="role">{{ __('Role') }}</label>
-            <x-role-select :roles="$roles" :selected="'member'" />
-            <p class="hint">{{ __('Helpers review letters and manage the household. Members receive summaries and reminders.') }}</p>
+            <x-role-select :roles="$roles" :selected="'member'" hint />
+            <p class="hint" id="role-hint">{{ __('Helpers review letters and manage the household. Members receive summaries and reminders.') }}</p>
             <x-field-error name="role" />
 
             <label for="language">{{ __('Their language') }}</label>

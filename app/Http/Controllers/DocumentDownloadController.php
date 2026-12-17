@@ -8,7 +8,10 @@ use App\Activity\ActivityAction;
 use App\Activity\ActivityLogger;
 use App\Models\Document;
 use App\Models\Household;
+use App\Vault\DecryptionFailed;
 use App\Vault\DocumentVault;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -17,10 +20,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class DocumentDownloadController extends Controller
 {
-    public function __invoke(Household $household, Document $document, DocumentVault $vault, ActivityLogger $activity): StreamedResponse
+    public function __invoke(Household $household, Document $document, DocumentVault $vault, ActivityLogger $activity): StreamedResponse|Response
     {
-        // Called before streaming starts, so a wrong key fails with a 500, not a broken download.
-        $chunks = $vault->decrypt($document->vaultEntry(), $document->id);
+        // Called before streaming starts, so a wrong key or a damaged header gets an
+        // error page instead of a broken download. The log gets only the document ID
+        // and the exception's class.
+        try {
+            $chunks = $vault->decrypt($document->vaultEntry(), $document->id);
+        } catch (DecryptionFailed $e) {
+            Log::warning('Decrypting a document for download failed.', [
+                'document_id' => $document->id,
+                'exception' => $e::class,
+            ]);
+
+            return response()->view('documents.download-failed', [
+                'household' => $household,
+                'document' => $document,
+            ], 500);
+        }
 
         $activity->record(ActivityAction::DocumentDownloaded, $household->id, $document);
 

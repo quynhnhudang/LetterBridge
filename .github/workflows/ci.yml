@@ -44,7 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mysql:8.4
+        # Docker Hub's official image through Google's mirror: anonymous pulls
+        # from Docker Hub hit its download limit on shared runners.
+        image: mirror.gcr.io/library/mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: testing

@@ -12,7 +12,8 @@ use Symfony\Component\Finder\SplFileInfo;
 /*
  * Screen readers only connect an error message to its field if the field
  * points at it: aria-describedby="<name>-error" (the id <x-field-error> gives
- * the message) and aria-invalid="true".
+ * the message) and aria-invalid="true". Hint text under a field is linked the
+ * same way, so aria-describedby can hold both: "<name>-hint <name>-error".
  *
  * Each test submits a form with empty fields, lets the app's own validation
  * send the person back, and checks the form page they land on.
@@ -32,7 +33,8 @@ function formFields(): array
         'auth/reset-password' => ['email', 'password'],
         'households/create' => ['name', 'timezone'],
         'households/show' => ['email', 'role', 'language', 'timezone'],
-        'members/edit' => ['role', 'language', 'timezone', 'member'],
+        'members/edit' => ['role', 'language', 'timezone'],
+        'members/remove' => ['member'],
         'documents/create' => ['document'],
         'documents/review' => ['document_type', 'counterparty', 'amount', 'due_date', 'account_reference', 'action_required'],
         'api-tokens/index' => ['name', 'abilities'],
@@ -70,6 +72,18 @@ function controlTag(TestResponse $page, string $name): string
 }
 
 /**
+ * The ids an opening tag points at with aria-describedby.
+ *
+ * @return list<string>
+ */
+function describedBy(string $tag): array
+{
+    preg_match('/\baria-describedby="([^"]*)"/', $tag, $match);
+
+    return preg_split('/\s+/', $match[1] ?? '', -1, PREG_SPLIT_NO_EMPTY) ?: [];
+}
+
+/**
  * @param  list<string>  $fields
  */
 function expectErrorsLinked(TestResponse $page, array $fields): void
@@ -77,7 +91,7 @@ function expectErrorsLinked(TestResponse $page, array $fields): void
     foreach ($fields as $field) {
         $tag = controlTag($page, $field);
 
-        expect($tag)->toContain("aria-describedby=\"{$field}-error\"")
+        expect(describedBy($tag))->toContain("{$field}-error")
             ->and((string) $page->getContent())->toContain("id=\"{$field}-error\"");
 
         // A button is not a field, so it cannot be "invalid".
@@ -129,7 +143,7 @@ it('links the removal error to the remove button', function (): void {
     $member = $household->memberFor($helper);
     $this->actingAs($helper);
 
-    $page = formAfterFailedSubmit(route('households.members.edit', [$household, $member]), 'DELETE', route('households.members.destroy', [$household, $member]));
+    $page = formAfterFailedSubmit(route('households.members.remove', [$household, $member]), 'DELETE', route('households.members.destroy', [$household, $member]));
 
     expectErrorsLinked($page, ['member']);
 });
@@ -173,7 +187,71 @@ it('does not mark fields as invalid when there are no errors', function (): void
     $page = (string) $this->get('/register')->getContent();
 
     expect($page)->not->toContain('aria-invalid')
-        ->and($page)->not->toContain('aria-describedby');
+        ->and($page)->not->toContain('-error');
+});
+
+/**
+ * Every view with hint text under a field, and how to get a page that shows it.
+ *
+ * @return array<string, Closure(): TestResponse>
+ */
+function hintPages(): array
+{
+    return [
+        'auth/register' => fn (): TestResponse => test()->get('/register'),
+        'households/create' => function (): TestResponse {
+            test()->actingAs(User::factory()->create());
+
+            return test()->get(route('households.create'));
+        },
+        'households/show' => function (): TestResponse {
+            [$household, $helper] = householdWith(HouseholdRole::Helper);
+
+            return test()->actingAs($helper)->get(route('households.show', $household));
+        },
+        'documents/create' => function (): TestResponse {
+            [$household, $member] = householdWith(HouseholdRole::Member);
+
+            return test()->actingAs($member)->get(route('households.documents.create', $household));
+        },
+        'documents/review' => function (): TestResponse {
+            [$household, $helper] = householdWith(HouseholdRole::Helper);
+
+            return test()->actingAs($helper)->get(route('households.documents.review', [$household, documentAwaitingReview($household)]));
+        },
+        'api-tokens/created' => function (): TestResponse {
+            [, $member] = householdWith(HouseholdRole::Member);
+
+            return test()->actingAs($member)->post(route('api-tokens.store'), ['name' => 'Phone', 'abilities' => ['obligations:read']]);
+        },
+    ];
+}
+
+it('links every hint to its field', function (string $view): void {
+    $page = (string) hintPages()[$view]()->assertSuccessful()->getContent();
+
+    preg_match_all('/<p class="hint"[^>]*>/', $page, $hints);
+    preg_match_all('/<(?:input|select|textarea)\b[^>]*>/', $page, $fields);
+    $linked = collect($fields[0])->flatMap(fn (string $tag): array => describedBy($tag))->all();
+
+    expect($hints[0])->not->toBeEmpty();
+
+    foreach ($hints[0] as $hint) {
+        preg_match('/\bid="([^"]+)"/', $hint, $id);
+
+        expect($id[1] ?? null)->not->toBeNull("A hint on {$view} has no id: {$hint}")
+            ->and($linked)->toContain($id[1] ?? '');
+    }
+})->with(array_keys(hintPages()));
+
+it('covers every view that shows a hint', function (): void {
+    $found = collect(File::allFiles(resource_path('views')))
+        ->filter(fn (SplFileInfo $file): bool => str_contains($file->getContents(), 'class="hint"'))
+        ->map(fn (SplFileInfo $file): string => Str::of($file->getRelativePathname())->before('.blade.php')->toString())
+        ->sort()->values()->all();
+
+    // If this fails, a view gained hint text: give it an id, link it to its field, and add the view to hintPages().
+    expect($found)->toBe(collect(array_keys(hintPages()))->sort()->values()->all());
 });
 
 it('covers every view that shows field errors', function (): void {

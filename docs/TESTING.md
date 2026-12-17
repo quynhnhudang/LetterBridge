@@ -1,6 +1,6 @@
 # Testing
 
-599 tests (1,738 assertions) with Pest, plus Pint for code style and PHPStan (level 6, with Larastan) for static analysis. CI runs all three on every pull request and every push to `main` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)), on MySQL 8.4 with the same reading tools as the Sail image.
+647 tests (1,842 assertions) with Pest, plus Pint for code style and PHPStan (level 8, with Larastan) for static analysis. CI runs all three on every pull request and every push to `main` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)), on MySQL 8.4 with the same reading tools as the Sail image.
 
 ## Running them
 
@@ -24,9 +24,9 @@ Feature tests use a separate `testing` database, a fresh one for every test, and
 | Suite | Tests | Covers |
 | --- | --- | --- |
 | Unit (`tests/Unit`) | 203 | The domain core without Laravel: statuses and their transitions, roles and membership rules, money, due dates, the extraction rules (including the ten sample letters as perfect text), reminder times. Also the vault (37 tests: round trips, wrong keys, swapped and damaged files) and image cleaning. |
-| Feature (`tests/Feature`) | 396 | The app through HTTP, jobs and commands: sign-up and login, households and invitations, uploads and downloads, reading, extraction, review and reopening, deadlines, summaries, reminders, the activity page, the API and its tokens, translations, form errors, logging, the demo seeder, and one end-to-end family journey. |
+| Feature (`tests/Feature`) | 444 | The app through HTTP, jobs and commands: sign-up and login, households and invitations, uploads and downloads, reading, extraction, review and reopening, deadlines, summaries, reminders, the activity page, the API and its tokens, translations, form errors, logging, the demo seeder, and one end-to-end family journey. |
 | Real-tool (part of Feature) | 13 | The real `pdfinfo`, `pdftotext`, `pdftoppm` and `tesseract`: a text PDF, a photo, a scanned PDF and a page of speckles, no plaintext files left behind, and the whole pipeline on each sample letter. Every other test fakes the tools. |
-| Isolation (part of Feature) | 32 | [`TenantIsolationTest`](../tests/Feature/TenantIsolationTest.php): someone from another household gets 404 on every household page, form, document, deadline, the activity page and the API, including when they put another household's ID under their own household's URL. A refused retry or download writes nothing to the activity log. |
+| Isolation (part of Feature) | 66 | [`TenantIsolationTest`](../tests/Feature/TenantIsolationTest.php): someone from another household gets 404 on every household page, form, document, deadline, the activity page and the API, including when they put another household's ID under their own household's URL. A data set holds 43 outsider requests, at least one for every household route. A refused retry or download writes nothing to the activity log. |
 
 **About the sample letters.** The rules get every field of the ten sample letters right from perfect text, and the real-tool pipeline gets at least 17 of the 18 fields of the three photo letters through OCR. The rules were written alongside those letters, so these tests show that the rules do what they say. They do not measure accuracy on real mail, which is unknown.
 
@@ -35,9 +35,9 @@ Feature tests use a separate `testing` database, a fresh one for every test, and
 Some tests check the tests themselves, so that new code cannot slip past them:
 
 - **Architecture test** ([`tests/Unit/ArchitectureTest.php`](../tests/Unit/ArchitectureTest.php)). `src/Domain` must not use Laravel or the app layer, must use strict types, and its classes must be final. No `dd`, `dump`, `ray`, `var_dump` or `print_r` anywhere. See [ADR 0001](adr/0001-plain-php-domain-core.md).
-- **Route guard** (`covers every route that takes a household`, in `TenantIsolationTest`). It lists every web and API route with a `{household}` parameter and fails when one is missing from the isolation tests' list. The list is kept by hand, so the guard proves that each route is listed, not that its isolation test is complete.
+- **Route guard** (`covers every route that takes a household`, in `TenantIsolationTest`). It lists every web and API route with a `{household}` parameter and fails when one has no request in the outsider data set, or when the data set names a route that no longer exists. Every request in the data set is sent and must get 404, so a listed route is also tested.
 - **Translation test** ([`tests/Feature/TranslationsTest.php`](../tests/Feature/TranslationsTest.php)). It collects every string the interface can show, from our code and views, the Laravel emails we send, exception messages shown to people and role names. It fails when a language misses one, a placeholder changes, a field name for error messages is missing, or a string has no review status (`machine` or `reviewed`).
-- **Form errors guard** (`covers every view that shows field errors`, in [`tests/Feature/FormErrorsTest.php`](../tests/Feature/FormErrorsTest.php)). It fails when a form gains a field error that the tests do not check is linked to its field for screen readers.
+- **Form errors guard** (`covers every view that shows field errors`, in [`tests/Feature/FormErrorsTest.php`](../tests/Feature/FormErrorsTest.php)). It fails when a form gains a field error that the tests do not check is linked to its field for screen readers. A second guard (`covers every view that shows a hint`) does the same for hint text under a field.
 
 ## Checked by hand only
 
@@ -50,6 +50,6 @@ These have no automated test:
 
 Not checked yet:
 
-- No test with a real screen reader is recorded. Accessibility is covered only by the form-error tests, the status region's `aria-live`, and the pages' `lang` attribute.
+- No test with a real screen reader is recorded. Accessibility is covered only by the tests for linked errors and hints, the member names hidden in the "Edit" links, the status region's `aria-live`, and the pages' `lang` attribute.
 - No person has checked the Vietnamese and Spanish translations ([lang/README.md](../lang/README.md)).
 - Extraction on real letters.

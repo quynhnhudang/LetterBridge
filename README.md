@@ -6,7 +6,11 @@ Turns photographed or scanned letters into tracked deadlines, explained in each 
 
 ## Why I built it
 
-> _Placeholder: to be written by the author._
+I have been my family's English interpreter since I was a child: reading the mail, filling in forms, and handling bills, banking and appointments. Later I became a certified medical interpreter for Vietnamese and Cantonese, and I saw how common this is in other immigrant families too.
+
+Usually one bilingual person, often a child or a young adult, reads the English mail for their parents and grandparents. When that person is at school, at work or away, the letters wait. Deadlines get missed, and the parents can't tell on their own whether a letter is urgent. I wanted my parents to be able to see what a letter means and when it is due, in Vietnamese, even when I'm not home.
+
+I also wanted to learn PHP and Laravel properly. I came from Python, C#, JavaScript and SQL, and I wanted to build something real instead of following a tutorial: background jobs, OCR, encryption, households kept apart from each other, accessibility and translations.
 
 ## What it does
 
@@ -104,6 +108,7 @@ The demo data is fictional and for your machine only: the seeder refuses to run 
 - **Every letter encrypted with its own key.** Files are encrypted in authenticated chunks with libsodium. Each file key is wrapped by a master key and bound to its document, so swapped or damaged files are refused, and the text read from a letter is encrypted with the same file key. [ADR 0002](docs/adr/0002-vault-file-format-and-key-wrapping.md), [ADR 0005](docs/adr/0005-encrypt-extracted-text-with-the-file-key.md)
 - **The software proposes, a person confirms.** Extraction rules record where each value was found, the review page highlights it, and every round of review is kept, corrections included. [ADR 0006](docs/adr/0006-rule-based-extraction-with-source-spans.md), [ADR 0007](docs/adr/0007-review-rounds.md)
 - **Households cannot see each other.** Every household route answers an outsider with the same 404 as a household that does not exist, and a guard test fails when a new household route is missing from the isolation tests. [TenantIsolationTest](tests/Feature/TenantIsolationTest.php), [app/Policies](app/Policies)
+- **A history that cannot be rewritten.** Every change is recorded in the activity log in the same transaction, and MySQL triggers refuse updates and deletes, even from raw queries. [ADR 0010](docs/adr/0010-append-only-log-enforced-in-mysql.md)
 - **Each reminder is sent once, or not at all.** A reminder is claimed with a unique row before it is queued, checked again before sending, and skipped rather than sent more than a day late. [ADR 0008](docs/adr/0008-reminder-delivery.md)
 - **Untrusted files handled with care.** Uploads are checked by content, photos are re-encoded to drop metadata and scaled down, and the reading tools run with argument arrays and time limits in a private folder that is always deleted. [ADR 0004](docs/adr/0004-scale-down-stored-images.md), [app/Uploads](app/Uploads), [app/Reading](app/Reading)
 
@@ -111,7 +116,7 @@ The demo data is fictional and for your machine only: the seeder refuses to run 
 
 ```sh
 ./vendor/bin/sail bin pint --test        # code style
-./vendor/bin/sail bin phpstan analyse    # static analysis (level 6)
+./vendor/bin/sail bin phpstan analyse    # static analysis (level 8)
 ./vendor/bin/sail bin pest               # tests
 ```
 
@@ -123,7 +128,7 @@ Threat model, controls and known limitations: [docs/SECURITY.md](docs/SECURITY.m
 
 ## Status and roadmap
 
-Phases 1 to 3 and 5 are complete: encrypted uploads, reading, extraction and review, deadlines, reminders, summaries, the activity page, the API, and the demo data and documentation. Phase 4 (AI processing, which stays off by default) is planned and not started. Details: [docs/PROGRESS.md](docs/PROGRESS.md).
+Phases 1 to 3, 5 and 6 are complete: encrypted uploads, reading, extraction and review, deadlines, reminders, summaries, the activity page, the API, and the demo data and documentation. Phase 4 (an optional AI extractor) was skipped on purpose, so no letter text is sent to an outside service. Details: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 Limitations:
 

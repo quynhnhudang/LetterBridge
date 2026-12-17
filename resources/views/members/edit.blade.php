@@ -27,10 +27,5 @@
     </form>
 
     <h2>{{ __('Remove from household') }}</h2>
-    <form method="POST" action="{{ route('households.members.destroy', [$household, $member]) }}">
-        @csrf
-        @method('DELETE')
-        <x-field-error name="member" />
-        <button type="submit" class="danger" @error('member') aria-describedby="member-error" @enderror>{{ __('Remove :name', ['name' => $member->user->name]) }}</button>
-    </form>
+    <p><a href="{{ route('households.members.remove', [$household, $member]) }}">{{ __('Remove :name', ['name' => $member->user->name]) }}</a></p>
 </x-layout>

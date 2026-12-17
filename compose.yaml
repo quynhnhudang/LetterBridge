@@ -72,6 +72,10 @@ services:
                 condition: service_healthy
     mysql:
         image: 'mysql:8.4'
+        # Binary logging is on, so MySQL lets a user without SUPER create the
+        # activity_log triggers only with this setting (error 1419 otherwise).
+        # Production needs the same, or a privileged migration user (ADR 0010).
+        command: ['--log-bin-trust-function-creators=1']
         ports:
             - '${FORWARD_DB_PORT:-3306}:3306'
         environment:

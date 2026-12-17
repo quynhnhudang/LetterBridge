@@ -21,8 +21,8 @@
         <x-field-error name="locale" />
 
         <label for="password">{{ __('Password') }}</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" required @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
-        <p class="hint">{{ __('At least 12 characters. A few words in a row works well.') }}</p>
+        <input id="password" name="password" type="password" autocomplete="new-password" required aria-describedby="password-hint{{ $errors->has('password') ? ' password-error' : '' }}" @error('password') aria-invalid="true" @enderror>
+        <p class="hint" id="password-hint">{{ __('At least 12 characters. A few words in a row works well.') }}</p>
         <x-field-error name="password" />
 
         <label for="password_confirmation">{{ __('Password again') }}</label>

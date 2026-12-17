@@ -53,14 +53,6 @@ describe('another household\'s pages', function (): void {
             ->and($missing->status())->toBe(404);
     });
 
-    it('hides the upload form', function (): void {
-        $this->get(route('households.documents.create', $this->theirs))->assertNotFound();
-    });
-
-    it('hides member edit pages', function (): void {
-        $this->get(route('households.members.edit', [$this->theirs, $this->theirMember]))->assertNotFound();
-    });
-
     it('hides them from someone who belongs to no household at all', function (): void {
         $this->actingAs(User::factory()->create())
             ->get(route('households.show', $this->theirs))
@@ -107,24 +99,6 @@ describe('changing another household', function (): void {
 });
 
 describe('another household\'s documents', function (): void {
-    it('cannot open their page or poll their status', function (): void {
-        $this->get(route('households.documents.show', [$this->theirs, $this->theirDocument]))->assertNotFound();
-        $this->get(route('households.documents.status', [$this->theirs, $this->theirDocument]))->assertNotFound();
-    });
-
-    it('cannot open their page or status by putting their ID under our household URL', function (): void {
-        $this->get(route('households.documents.show', [$this->ours, $this->theirDocument]))->assertNotFound();
-        $this->get(route('households.documents.status', [$this->ours, $this->theirDocument]))->assertNotFound();
-    });
-
-    it('cannot download them through their household URL', function (): void {
-        $this->get(route('households.documents.download', [$this->theirs, $this->theirDocument]))->assertNotFound();
-    });
-
-    it('cannot download them by putting their ID under our household URL', function (): void {
-        $this->get(route('households.documents.download', [$this->ours, $this->theirDocument]))->assertNotFound();
-    });
-
     it('does not list them on our household page', function (): void {
         $this->get(route('households.show', $this->ours))
             ->assertOk()
@@ -183,10 +157,6 @@ describe('another household\'s deadlines', function (): void {
         $this->theirObligation = Obligation::factory()->for($this->theirs)->create(['account_last4' => '7731']);
     });
 
-    it('cannot list them', function (): void {
-        $this->get(route('households.obligations.index', $this->theirs))->assertNotFound();
-    });
-
     it('does not show them in our list', function (): void {
         $this->get(route('households.obligations.index', $this->ours))->assertOk()->assertDontSee('7731');
     });
@@ -203,10 +173,6 @@ describe('another household\'s deadlines', function (): void {
 });
 
 describe('another household\'s activity', function (): void {
-    it('cannot be seen', function (): void {
-        $this->get(route('households.activity.index', $this->theirs))->assertNotFound();
-    });
-
     it('does not appear in ours', function (): void {
         ActivityLog::create([
             'household_id' => $this->theirs->id, 'actor_id' => null, 'action' => ActivityAction::ObligationDismissed,
@@ -266,12 +232,6 @@ describe('another household through the API', function (): void {
         }
     });
 
-    it('cannot read their letters\' status, through their URL or ours', function (): void {
-        $this->withToken($this->token)->getJson(route('api.households.documents.show', [$this->theirs, $this->theirDocument]))->assertNotFound();
-        app('auth')->forgetGuards();
-        $this->withToken($this->token)->getJson(route('api.households.documents.show', [$this->ours, $this->theirDocument]))->assertNotFound();
-    });
-
     it('does not list their household or their deadlines among ours', function (): void {
         $this->withToken($this->token)->getJson(route('api.households.index'))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->ours->id);
         app('auth')->forgetGuards();
@@ -308,43 +268,84 @@ it('still lets us reach our own household\'s pages and documents', function (): 
     $this->get(route('households.members.edit', [$this->ours, $this->ours->memberFor($this->me)]))->assertOk();
 });
 
-it('covers every route that takes a household', function (): void {
-    $tested = [
-        'households.show',
-        'households.invitations.store',
-        'households.members.edit',
-        'households.members.update',
-        'households.members.destroy',
-        'households.documents.create',
-        'households.documents.store',
-        'households.documents.download',
-        'households.documents.show',
-        'households.documents.status',
-        'households.documents.retry',
-        'households.documents.review',
-        'households.documents.confirm',
-        'households.documents.reopen',
-        'households.documents.reopen.store',
-        'households.obligations.index',
-        'households.obligations.done',
-        'households.obligations.dismiss',
-        'households.activity.index',
-        'api.households.obligations.index',
-        'api.households.obligations.show',
-        'api.households.obligations.done',
-        'api.households.obligations.dismiss',
-        'api.households.documents.show',
-    ];
+/**
+ * One request per household route, as an outsider sends it:
+ * label => [route name, HTTP method, URI]. The URI is a closure, so Pest
+ * builds it after beforeEach, with this test's households. A route with a
+ * record in it is tried twice: under their household, and with their record
+ * under our household.
+ *
+ * @return array<string, array{string, string, Closure(): string}>
+ */
+function outsiderRequests(): array
+{
+    $theirObligation = fn (): Obligation => Obligation::factory()->for(test()->theirs)->create();
 
+    return [
+        'their household page' => ['households.show', 'GET', fn (): string => route('households.show', test()->theirs)],
+        'inviting into their household' => ['households.invitations.store', 'POST', fn (): string => route('households.invitations.store', test()->theirs)],
+        'their member\'s settings' => ['households.members.edit', 'GET', fn (): string => route('households.members.edit', [test()->theirs, test()->theirMember])],
+        'their member\'s settings under ours' => ['households.members.edit', 'GET', fn (): string => route('households.members.edit', [test()->ours, test()->theirMember])],
+        'changing their member' => ['households.members.update', 'PATCH', fn (): string => route('households.members.update', [test()->theirs, test()->theirMember])],
+        'changing their member under ours' => ['households.members.update', 'PATCH', fn (): string => route('households.members.update', [test()->ours, test()->theirMember])],
+        'the removal page for their member' => ['households.members.remove', 'GET', fn (): string => route('households.members.remove', [test()->theirs, test()->theirMember])],
+        'the removal page for their member under ours' => ['households.members.remove', 'GET', fn (): string => route('households.members.remove', [test()->ours, test()->theirMember])],
+        'removing their member' => ['households.members.destroy', 'DELETE', fn (): string => route('households.members.destroy', [test()->theirs, test()->theirMember])],
+        'removing their member under ours' => ['households.members.destroy', 'DELETE', fn (): string => route('households.members.destroy', [test()->ours, test()->theirMember])],
+        'their upload form' => ['households.documents.create', 'GET', fn (): string => route('households.documents.create', test()->theirs)],
+        'uploading into their household' => ['households.documents.store', 'POST', fn (): string => route('households.documents.store', test()->theirs)],
+        'their letter' => ['households.documents.show', 'GET', fn (): string => route('households.documents.show', [test()->theirs, test()->theirDocument])],
+        'their letter under ours' => ['households.documents.show', 'GET', fn (): string => route('households.documents.show', [test()->ours, test()->theirDocument])],
+        'their letter\'s status' => ['households.documents.status', 'GET', fn (): string => route('households.documents.status', [test()->theirs, test()->theirDocument])],
+        'their letter\'s status under ours' => ['households.documents.status', 'GET', fn (): string => route('households.documents.status', [test()->ours, test()->theirDocument])],
+        'downloading their letter' => ['households.documents.download', 'GET', fn (): string => route('households.documents.download', [test()->theirs, test()->theirDocument])],
+        'downloading their letter under ours' => ['households.documents.download', 'GET', fn (): string => route('households.documents.download', [test()->ours, test()->theirDocument])],
+        'retrying their letter' => ['households.documents.retry', 'POST', fn (): string => route('households.documents.retry', [test()->theirs, test()->theirDocument])],
+        'retrying their letter under ours' => ['households.documents.retry', 'POST', fn (): string => route('households.documents.retry', [test()->ours, test()->theirDocument])],
+        'reviewing their letter' => ['households.documents.review', 'GET', fn (): string => route('households.documents.review', [test()->theirs, test()->theirDocument])],
+        'reviewing their letter under ours' => ['households.documents.review', 'GET', fn (): string => route('households.documents.review', [test()->ours, test()->theirDocument])],
+        'confirming their letter' => ['households.documents.confirm', 'POST', fn (): string => route('households.documents.confirm', [test()->theirs, test()->theirDocument])],
+        'confirming their letter under ours' => ['households.documents.confirm', 'POST', fn (): string => route('households.documents.confirm', [test()->ours, test()->theirDocument])],
+        'the reopen page of their letter' => ['households.documents.reopen', 'GET', fn (): string => route('households.documents.reopen', [test()->theirs, test()->theirDocument])],
+        'the reopen page of their letter under ours' => ['households.documents.reopen', 'GET', fn (): string => route('households.documents.reopen', [test()->ours, test()->theirDocument])],
+        'reopening their letter' => ['households.documents.reopen.store', 'POST', fn (): string => route('households.documents.reopen.store', [test()->theirs, test()->theirDocument])],
+        'reopening their letter under ours' => ['households.documents.reopen.store', 'POST', fn (): string => route('households.documents.reopen.store', [test()->ours, test()->theirDocument])],
+        'their deadlines' => ['households.obligations.index', 'GET', fn (): string => route('households.obligations.index', test()->theirs)],
+        'marking their deadline done' => ['households.obligations.done', 'POST', fn (): string => route('households.obligations.done', [test()->theirs, $theirObligation()])],
+        'marking their deadline done under ours' => ['households.obligations.done', 'POST', fn (): string => route('households.obligations.done', [test()->ours, $theirObligation()])],
+        'dismissing their deadline' => ['households.obligations.dismiss', 'POST', fn (): string => route('households.obligations.dismiss', [test()->theirs, $theirObligation()])],
+        'dismissing their deadline under ours' => ['households.obligations.dismiss', 'POST', fn (): string => route('households.obligations.dismiss', [test()->ours, $theirObligation()])],
+        'their activity' => ['households.activity.index', 'GET', fn (): string => route('households.activity.index', test()->theirs)],
+        'API: their deadlines' => ['api.households.obligations.index', 'GET', fn (): string => route('api.households.obligations.index', test()->theirs)],
+        'API: their deadline' => ['api.households.obligations.show', 'GET', fn (): string => route('api.households.obligations.show', [test()->theirs, $theirObligation()])],
+        'API: their deadline under ours' => ['api.households.obligations.show', 'GET', fn (): string => route('api.households.obligations.show', [test()->ours, $theirObligation()])],
+        'API: marking their deadline done' => ['api.households.obligations.done', 'POST', fn (): string => route('api.households.obligations.done', [test()->theirs, $theirObligation()])],
+        'API: marking their deadline done under ours' => ['api.households.obligations.done', 'POST', fn (): string => route('api.households.obligations.done', [test()->ours, $theirObligation()])],
+        'API: dismissing their deadline' => ['api.households.obligations.dismiss', 'POST', fn (): string => route('api.households.obligations.dismiss', [test()->theirs, $theirObligation()])],
+        'API: dismissing their deadline under ours' => ['api.households.obligations.dismiss', 'POST', fn (): string => route('api.households.obligations.dismiss', [test()->ours, $theirObligation()])],
+        'API: their letter\'s status' => ['api.households.documents.show', 'GET', fn (): string => route('api.households.documents.show', [test()->theirs, test()->theirDocument])],
+        'API: their letter\'s status under ours' => ['api.households.documents.show', 'GET', fn (): string => route('api.households.documents.show', [test()->ours, test()->theirDocument])],
+    ];
+}
+
+it('answers 404 to an outsider', function (string $routeName, string $method, string $uri): void {
+    $response = str_starts_with($routeName, 'api.')
+        ? $this->withToken($this->me->createToken('test', ['obligations:read', 'obligations:write'], now()->addDay())->plainTextToken)->json($method, $uri)
+        : $this->call($method, $uri);
+
+    $response->assertNotFound();
+})->with(outsiderRequests());
+
+it('has an outsider request for every route that takes a household', function (): void {
     $householdRoutes = collect(app('router')->getRoutes()->getRoutes())
         ->filter(fn (Route $route): bool => in_array('household', $route->parameterNames(), true))
         ->map(fn (Route $route): ?string => $route->getName())
-        ->sort()
-        ->values()
-        ->all();
+        ->unique()->sort()->values()->all();
+    $covered = collect(outsiderRequests())->map(fn (array $request): string => $request[0])->unique()->sort()->values()->all();
 
-    // If this fails, a new household route was added: add isolation tests for it above.
-    expect($householdRoutes)->toEqual(collect($tested)->sort()->values()->all());
+    // If this fails, a new household route was added: add an outsider request for it to outsiderRequests().
+    expect(array_values(array_diff($householdRoutes, $covered)))->toBe([])
+        ->and(array_values(array_diff($covered, $householdRoutes)))->toBe([]);
 });
 
 it('uses UUIDs, so household and document IDs cannot be guessed by counting', function (): void {

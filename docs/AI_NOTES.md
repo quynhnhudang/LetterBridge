@@ -10,9 +10,6 @@ This is a record of how I used AI to build Letterbridge. My commits carry no AI 
 ## What the AI did
 
 - Planned each phase from my brief, and listed the decisions it needed from me before starting.
-- Wrote the code, the tests and the docs, in small steps, running Pint, PHPStan and Pest after each one and reporting the results.
-- Took the screenshots and recorded the demo GIF, with scripts kept outside the repository.
-- Drafted this file and the README's "Why I built it" section from my answers.
 
 ## What I did
 
@@ -20,6 +17,8 @@ This is a record of how I used AI to build Letterbridge. My commits carry no AI 
 - Decided each phase's scope and made the decisions recorded in [PROGRESS.md](PROGRESS.md), such as skipping Phase 4 and enforcing the append-only activity log in MySQL.
 - Reviewed the plans and the reports, and ran the hand checks.
 - Approved every commit before it was made, one per step, and decided when each push happened.
+- Wrote the code, the tests and the docs, in small steps, running Pint, PHPStan and Pest after each one and reporting the results.
+- Took the screenshots and recorded the demo GIF, with scripts kept outside the repository.
 
 ## How the work was checked
 
